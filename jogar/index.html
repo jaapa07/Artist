@@ -36,7 +36,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <script src="index.js"></script>
 <script>
 {
-  const CFG = {"arquivos": [{"nome": "motor.wasm", "de": "motor", "bytes": 7975982, "corta": 19}, {"nome": "dados-a.wasm", "de": "dados", "bytes": 29360147, "corta": 19}, {"nome": "dados-b.wasm", "de": "dados", "bytes": 29360147, "corta": 19}, {"nome": "dados-c.wasm", "de": "dados", "bytes": 2504179, "corta": 19}], "motor": 35376909, "dados": 61224416};
+  const CFG = {"arquivos": [{"nome": "motor.wasm", "de": "motor", "bytes": 7975982, "corta": 19}, {"nome": "dados-a.wasm", "de": "dados", "bytes": 29360147, "corta": 19}, {"nome": "dados-b.wasm", "de": "dados", "bytes": 29360147, "corta": 19}, {"nome": "dados-c.wasm", "de": "dados", "bytes": 7428323, "corta": 19}], "motor": 35376909, "dados": 66148560};
   const $ = i => document.getElementById(i), tela = $('canvas'), capa = $('capa'), botao = $('jogar'), ajuda = $('ajuda');
   const toque = 'ontouchstart' in window && Math.min(screen.width, screen.height) < 1100;
   const NIVEIS = toque ? [720, 600, 500, 420] : [1080, 900, 720, 600]; let nivel = 0; try { nivel = Math.min(+localStorage.getItem('tma_nivel') || 0, 2); } catch (e) {} let deitado = false, aberto = false;
