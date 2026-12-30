@@ -59,7 +59,7 @@ static func liso(p: Array) -> PackedVector2Array:
 ## Um traço curto, sem abrir o livro nem parar a conversa. `leva(u)` vai de 0 a 1.
 func risca(plano: Node3D, t: PackedVector2Array, cores: Array, leva: Callable, escala := 0.42, camera := true) -> void:
 	var j := Game.jogador; var c := j.corpo; var o := plano.global_position; m.recolhe(); m._pintando = true; riscando = true; Game.hud.oferece(""); j.entra_em_cena(); j.vira(o); c.base("pinta_pronto", 0.16); c.alvo_pena = 1.0; c.pincel_meio = o
-	if camera: Game.cam.cena(o + Vector3(-j.lado * 0.45, 0.75, 5.0), o + Vector3(-j.lado * 0.45, -0.12, 0), 0.34, 36.0)
+	if camera: Game.cam.cena(o + Vector3(-j.lado * 0.45, 1.12, 5.0), o + Vector3(-j.lado * 0.45, 0.30, 0), 0.34, 36.0)      # o desenho fica abaixo do meio: em cima moram a fala e o objetivo
 	var g := BrushGesture.new(); g.sozinho = Game.auto; g.escala = escala; g.larg = 0.40 * escala; plano.add_child(g); g.position.z = 0.04; g.cores(cores[0], cores[1]); var b := GreatBrush.new(); b.esc = 1.35 * escala; add_child(b); b.surge(c.ponta_da_pena()); g.prepara(t)
 	var est := {"fim": false}; g.andou.connect(func(_k: int, u: float) -> void: leva.call(u)); g.fez.connect(func(_k: int, _n: float) -> void: est.fim = true)
 	b.alvo = g.ponta; b.normal = plano.global_basis.z.normalized(); await m.get_tree().create_timer(0.10 if Game.auto else 0.24, false).timeout
@@ -104,7 +104,7 @@ func _fio(a: Vector3, b: Vector3, cor: Array, seg := 0.36) -> void:
 	for i in n + 1:
 		var u := float(i) / n; var p := a.lerp(b, u) + l * sin(u * TAU * 1.5) * 0.16 * sin(PI * u); p.y = Game.nivel.altura(p.x) + 0.10; f.ponto(p, 0.15, 1.0, Vector3(0.0, 0.25, 1.0).normalized())
 		if i % 3 == 2 and is_inside_tree(): await get_tree().create_timer(seg * 3.0 / n, false).timeout
-	Game.combate.fx.clarao(b + Vector3(0, 0.25, 0.1), 1.2, 0.25, 0.9, 1.0); get_tree().create_timer(0.4, false).timeout.connect(func() -> void: if is_instance_valid(f): f.set_process(false))      # parado, não gasta nada
+	Game.combate.fx.clarao(b + Vector3(0, 0.25, 0.1), 1.2, 0.25, 0.9, 1.0); f.create_tween().tween_callback(f.set_process.bind(false)).set_delay(0.4)      # parado, não gasta nada
 
 ## {que, pontos: [[x, z]], falas: {"2": [quem, texto]}}: segue o rastro até o fim.
 func pegadas(p: Dictionary) -> void: await _segue(p, null)

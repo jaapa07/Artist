@@ -90,11 +90,14 @@ func _le_opcoes() -> void:
 ## O pincel perdoa mais: sempre no celular, e em qualquer aparelho se o jogador pedir.
 func suave() -> bool: return float(opcoes.pincel) > 0.5 or float(opcoes.pincel) < 0.0 and toque
 
+## O mesmo número para cada mão: pincel suave, dedo com pincel firme, e mouse ou controle, que pedem mais capricho.
+func mao(macio: float, firme: float, mesa: float) -> float: return macio if suave() else firme if toque else mesa
+
 func aplica_opcoes(guarda := false) -> void:
 	for p: Array in [["Musica", "musica"], ["Efeitos", "efeitos"]]:
 		var i := AudioServer.get_bus_index(p[0])
 		if i >= 0: AudioServer.set_bus_volume_db(i, linear_to_db(maxf(opcoes[p[1]], 0.0001))); AudioServer.set_bus_mute(i, opcoes[p[1]] < 0.02)
-	if cam and cam.pos: cam.pos.escolhe()
+	Sound.geral(float(opcoes.musica)); if cam and cam.pos: cam.pos.escolhe()
 	if guarda:
 		var f := FileAccess.open(OPCOES, FileAccess.WRITE)
 		if f: f.store_string(JSON.stringify(opcoes)); f.close()

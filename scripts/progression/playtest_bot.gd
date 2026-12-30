@@ -444,11 +444,18 @@ func _no_cerco(j: PlayerController) -> bool:
 		var q: WallGate = h.cerco.portoes[i]; if q.caido or h.cerco.quer != null and q != h.cerco.quer: continue
 		if not l.any(func(a: SummonAI) -> bool: return a.ordem == "comigo"): break
 		if h.cerco.quer == q or q.cerca < 2.0 and absf(q.global_position.x - j.global_position.x) > 7.0 and not inv.ativos.any(func(a: SummonAI) -> bool: return a.portao == q):
-			_ordens += 1; _mandou = 3.0; if _dedos: _tapa(h.cerco.global_position + SiegePanel.CELA * Vector2(i + 0.5, 0.45))
+			_ordens += 1; _mandou = 3.0; if _dedos: _tapa(h.cerco.global_position + h.cerco.scale * SiegePanel.CELA * Vector2(i + 0.5, 0.45))
 			else: h.cerco.toca(i)
 			break
 	return false
 var _ordens := 0
+## Nas portas do castelo: quando há gente de pé e uma porta com desenho, vai pintá-la.
+func _nas_portas(j: PlayerController) -> bool:
+	var h := Game.hud; var q: SlideDoor = Game.missoes.portas.call("a_pintar"); if q == null or j.vida < 25.0 and Game.combate.vivos() > 3: return false
+	var d := q.global_position.x - j.global_position.x; if absf(d) > 7.0: return false
+	if absf(d) > 1.1: _anda(signf(d)); return true
+	_anda(0); if h.oferta != "" and not _toque.has("usar") and float(_pausa.get("usar", 0.0)) <= 0.0: _aperta("usar", 4); _pausa["usar"] = 0.8
+	return true
 
 func _luta_(dt: float) -> void:
 	var j := Game.jogador; var c := Game.combate; var p := j.global_position; var e := c.alvo_de(p, j.lado, 60.0)
@@ -459,6 +466,7 @@ func _luta_(dt: float) -> void:
 	if Game.missoes.cerco:
 		if _no_cerco(j): return
 		var u: InkEnemy = Game.missoes.cerco.call("urgente"); if u: e = u
+	if Game.missoes.portas and _nas_portas(j): return
 	if e == null: _anda(0); return
 	var claro := e.clara > 0.5 or not Game.missoes.noite.ativa
 	for q: InkEnemy in c.inimigos: if q.vivo() and q.estado == "sopra": e = q; claro = true
