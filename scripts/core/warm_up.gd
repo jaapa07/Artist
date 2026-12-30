@@ -11,6 +11,8 @@ const CAMADA := 1 << 19                       # só o que está sendo esquentado
 const PINTURAS := ["res://assets/environments/veios.png", "res://assets/environments/folhas.png", "res://assets/weapons/objetos_cor.png", "res://assets/weapons/armas_cor.png", "res://assets/vfx/selo.png", "res://assets/vfx/letras.png"]
 static var _guarda := {}                       # caminho ou chave -> recurso: enquanto alguém segura, o motor não joga fora o que preparou
 static var _prontos := {}                      # o que já foi desenhado: quem muda de capítulo só prepara o que falta
+## Os passos de missão que têm um script só deles: sem isto ele é montado na hora em que o chefe entra.
+const PASSOS := {"memoria": "story/memory", "chefe": "story/entrance", "captura": "story/capture", "rostos": "story/faces", "vestigio": "story/vestige", "painel": "story/memory"}
 ## Efeitos que só existem de um capítulo em diante.
 const DESDE := {"festa_bandeira": 4, "festa_lanterna": 4, "festa_vulto": 4, "festeiro": 2, "povo_festa": 4, "povo_mascara": 4, "mascara": 4, "lobo_traco": 2, "porta": 8, "sombra": 8, "tela_sombras": 8, "chuva_tinta": 8}
 
@@ -58,7 +60,7 @@ static func _gente(n: int) -> Array:
 	for m in RegEx.create_from_string("[a-z_0-9]+").search_all(t): usa[m.get_string()] = true; usa[Cast.modelo(m.get_string())] = true
 	for p: String in ["moradores", "mascareiro", "festa"]:
 		for a: String in _nomes("res://assets/characters/%s/" % p, ".glb") + _nomes("res://assets/characters/%s/" % p, ".png") + _nomes("res://assets/characters/%s/" % p, ".webp"):
-			if usa.has(a.get_file().get_basename().trim_suffix("_cor").trim_suffix("_mapa")) or p == "mascareiro" and n == 4 or p == "festa" and Chapters.fase(n) == "festa": l.append(a)
+			if usa.has(a.get_file().get_basename().trim_suffix("_cor").trim_suffix("_mapa").trim_suffix("_sombra")) or p == "festa" and (usa.has("festeiro") and "mascaras" in a or n >= 2 and a.ends_with(".glb") and "/festeir" in a) or p == "mascareiro" and n == 4 or p == "festa" and Chapters.fase(n) == "festa": l.append(a)
 	for a: String in _nomes("res://assets/environments/fundos/", ".webp"): if usa.has(a.get_file().get_basename()) or usa.has(a.get_file().get_basename().trim_prefix("bg_")): l.append(a)
 	return l
 
@@ -100,6 +102,8 @@ func _prepara(capitulo: int) -> void:
 	for m: Material in _simples(): l["simples%d" % i] = _simples_um.bind(m); i += 1
 	for k: String in InkWeapon.TIPOS: l["arma " + k] = _modelo.bind(InkWeapon.TIPOS[k].glb, InkWeapon.TIPOS[k].tex)
 	for a: String in _nomes("res://assets/creatures/", ".glb"): if usa.has(a.get_file().get_basename()): l[a] = _modelo.bind(a, a.replace(".glb", "_cor.png"))
+	for a: String in _nomes("res://assets/creatures/", "_sombra.glb"): if usa.has(a.get_file().trim_suffix("_sombra.glb")): l[a] = _segura.bind(a)
+	l["numeros"] = _numeros; if usa.has("lanterna"): for k: String in ["lanterna_mao", "lanterna_papel"]: l[k] = WorldKit.malha.bind(k)
 	for a: String in PINTURAS + _nomes("res://assets/ui/", ".png") + _nomes("res://assets/ui/", ".webp") + _nomes("res://assets/ui/icones/", ".png") + _nomes("res://assets/ui/tracos/", ".png"): l[a] = _pintura.bind(cl, a)
 	for a: String in _nomes("res://assets/ui/retratos/", ".webp") + _nomes("res://assets/ui/veios/", ".png"):
 		var n := a.get_file().get_basename(); if usa.has(n) or usa.has(n.get_slice("_", 0)) and capitulo > 1 or n.begins_with("heroi"): l[a] = _pintura.bind(cl, a)
@@ -110,6 +114,7 @@ func _prepara(capitulo: int) -> void:
 	for k in 3: l["figura%d" % k] = _figura.bind(k)
 	for a: String in _gente(capitulo): l[a] = _traz.bind(cl, a)
 	for a: String in _nomes("res://scripts/story/", ".gd") + _nomes("res://scripts/story/", ".gdc"): if usa.has(a.get_file().get_basename()): l[a] = _segura.bind(a.replace(".gdc", ".gd"))
+	for k: String in PASSOS: if usa.has(k): l["passo " + k] = _segura.bind("res://scripts/%s.gd" % PASSOS[k])
 	var musicas := WarmMusic.quais(usa); for k: String in musicas: if ResourceLoader.exists("res://audio/musica/%s.ogg" % k): l["musica " + k] = _ouve.bind("musica/" + k)
 	for k: String in _prontos: l.erase(k)
 	var chaves := l.keys(); i = 0
@@ -121,6 +126,11 @@ func _prepara(capitulo: int) -> void:
 	for k in 6: await _quadro()
 	if not is_inside_tree(): return
 	print("efeitos prontos: %d em %d ms" % [chaves.size(), Time.get_ticks_msec() - t0]); get_tree().current_scene.add_child(WarmMusic.new(musicas.filter(func(k: String) -> bool: return not _prontos.has("musica " + k)))); _js("window.jogoAquecido=true"); queue_free()
+
+## As fichas dos bichos e das páginas são pequenas, mas no meio da luta cada arquivo aberto é um engasgo.
+func _numeros() -> void:
+	for a: String in _nomes("res://data/enemies/", ".tres") + _nomes("res://data/summons/", ".tres"): _segura(a)
+	SummonManager._niveis(); PaintRitual.linhas("")
 
 ## No navegador o som é decodificado inteiro na primeira vez que toca: melhor agora do que no meio do golpe.
 static func _ouve(nome: String) -> void:

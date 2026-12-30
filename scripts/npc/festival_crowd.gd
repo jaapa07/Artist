@@ -40,7 +40,7 @@ static func molde(qual: String) -> Array:
 		var ordem := range(por); ordem.sort_custom(func(a: int, b: int) -> bool: return pe[i * por + a] > pe[i * por + b])
 		for k in 3: c0[i * 4 + k] = bo[i * por + ordem[k]]; c1[i * 4 + k] = pe[i * por + ordem[k]]
 	de[Mesh.ARRAY_BONES] = null; de[Mesh.ARRAY_WEIGHTS] = null; de[Mesh.ARRAY_TANGENT] = null; de[Mesh.ARRAY_CUSTOM0] = c0; de[Mesh.ARRAY_CUSTOM1] = c1
-	var fl := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT); var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, de, [], {}, fl)
+	var fl := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT); var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, de, [], mi.mesh.get_meta(&"lods", {}), fl)
 	var rosto := sk.find_bone("rosto"); var cab := -1; for i in nb: if osso_da.call(i) == sk.find_bone("head"): cab = i
 	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _mascaras(sk.get_bone_global_rest(rosto).origin, cab), [], {}, fl); o.free(); _moldes[qual] = [me, ImageTexture.create_from_image(img)]; return _moldes[qual]
 
@@ -85,6 +85,9 @@ func para(seg := 0.6) -> void: _quer = 0.0; _vel = 1.0 / maxf(seg, 0.05)
 func volta_a_dancar(seg := 0.6) -> void: _quer = 1.0; _vel = 1.0 / maxf(seg, 0.05)
 var _vel := 1.6
 func some(seg := 1.0) -> void: _some_quer = 1.0; await get_tree().create_timer(seg, false).timeout
+## Só as máscaras se desfazem: as pessoas ficam, com a cor delas.
+func sem_mascara(seg := 1.4) -> void: create_tween().tween_method(func(v: float) -> void: _limpa = v, 0.0, 1.0, seg)
+var _limpa := 0.0
 func aparece() -> void: visible = true; _some_quer = 0.0
 func quantos() -> int: return _gente.size()
 
@@ -92,6 +95,8 @@ func _process(dt: float) -> void:
 	DrumBeat.passa(dt); danca = move_toward(danca, _quer, dt * _vel); if _some != _some_quer: _some = move_toward(_some, _some_quer, dt); visible = _some < 0.999
 	if _gira != 0.0: _anda_a_roda()
 	for m in _mats: m.set_shader_parameter("fase", DrumBeat.fase); m.set_shader_parameter("danca", danca); m.set_shader_parameter("some", _some)
+	if _limpa > 0.0: for i in range(1, _mats.size(), 2): _mats[i].set_shader_parameter("some", maxf(_some, _limpa))
+	if _limpa > 0.0: for i in range(0, _mats.size(), 2): _mats[i].set_shader_parameter("tinta_povo", 1.0 - _limpa)
 
 ## Cada um caminha pela roda, sempre virado para o meio.
 func _anda_a_roda() -> void:
