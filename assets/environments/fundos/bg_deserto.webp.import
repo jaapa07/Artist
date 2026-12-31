@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxnb26pyknxcu"
-path="res://.godot/imported/menina_mapa.png-0feb8d07cf9b8ee9fa482e24b0b0baa5.ctex"
+uid="uid://5jr56g6hs2qy"
+path="res://.godot/imported/bg_deserto.webp-b6a4709e4ba6257acdd7fae87bd84ac2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/moradores/menina_mapa.png"
-dest_files=["res://.godot/imported/menina_mapa.png-0feb8d07cf9b8ee9fa482e24b0b0baa5.ctex"]
+source_file="res://assets/environments/fundos/bg_deserto.webp"
+dest_files=["res://.godot/imported/bg_deserto.webp-b6a4709e4ba6257acdd7fae87bd84ac2.ctex"]
 
 [params]
 

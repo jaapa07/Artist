@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqljf0c4bibs0"
-path="res://.godot/imported/mapeiro_mapa.png-36ad3fb12cc937b62da590cd4b79afaf.ctex"
+uid="uid://ditrat77atd2"
+path="res://.godot/imported/sedento_cor.png-1f39403ace4271997a08cbaeeec656bb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/moradores/mapeiro_mapa.png"
-dest_files=["res://.godot/imported/mapeiro_mapa.png-36ad3fb12cc937b62da590cd4b79afaf.ctex"]
+source_file="res://assets/creatures/sedento_cor.png"
+dest_files=["res://.godot/imported/sedento_cor.png-1f39403ace4271997a08cbaeeec656bb.ctex"]
 
 [params]
 
