@@ -65,21 +65,49 @@ def mastro(p, x, y0, h, vergas=((.92, 2.3),), r=.17, inclina=0.):
     c = np.array([(x, y0, 0), (x + inclina * .5, y0 + h * .5, 0), (x + inclina, y0 + h, 0)], float); p.tub('casca', curva(c, 6), np.linspace(r, r * .6, 6), 8, frente=(1, 0, 0)); [p.tub('laca', [(x + inclina * k, y0 + h * k - .1, 0), (x + inclina * k, y0 + h * k + .1, 0)], r * 1.25, 8, frente=(1, 0, 0)) for k in (.33, .66)]; p.bola('ouro', c[-1] + [0, .1, 0], r * .95, 8, 6)
     for k, m in vergas: a = np.array([x + inclina * k, y0 + h * k, .12]); p.tub('madeira', [a - [m, .05, 0], a, a + [m, -.05, 0]], [.05, .085, .05], 6, frente=(0, 1, 0))
 
-def vela(p, x, y0, y1, w, z=.2, sem=1, emblema=True, barriga=.55, mat='papiro'):
-    """Vela alta de papiro, em listras, com a barra comida pelo vento."""
-    g = R_(sem); n, m = 17, 13; u, v = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, n)); on = lambda q, k: g.uniform(.2, 1, 5) @ np.sin(np.outer(np.arange(2, 7), q * 6.28 * k) + g.uniform(0, 6.28, (5, 1))) / 5; ba = .80 + .20 * on(np.linspace(0, 1, 97), 1.4); r = lambda a, b: (b > np.interp(a, np.linspace(0, 1, 97), ba)) | (((a - .27) / .085)**2 + ((b - .52) / .13)**2 < 1) | (((a - .74) / .06)**2 + ((b - .33) / .07)**2 < 1)
-    P = np.stack([x + (u - .5) * w * (1 - .06 * np.sin(np.pi * v)), y1 + (y0 - y1) * v, z + barriga * np.sin(np.pi * np.clip(v * 1.02, 0, 1))**.8 * (1 - (2 * u - 1)**2 * .55) + .05 * np.sin(u * 25)], -1); pano_rasgado(p, mat, P, np.stack([u * w, v * (y1 - y0)], -1), r)
-    for k in (.17, .5, .83):                                                                    # listras de tecido mais escuro, costuradas
-        j = np.argmin(np.abs(np.linspace(0, 1, m) - k)); q = P[:, max(j - 1, 0):j + 1] + [0, 0, .02]; fim = int(n * .72); p.grade('pano' if k == .5 else 'papiro_azul', q[:fim], np.stack([np.tile([0, .3], (fim, 1)), np.repeat(np.linspace(0, y1 - y0, n)[:fim, None], 2, 1)], -1), orienta=(q[:fim] - [0, 0, 1]).reshape(-1, 3), liv=(v[:fim, :2]**1.5 * .5).ravel(), traco=.3)
-    if emblema:                                                                                  # onda pintada: a tripulação esperava o mar
-        a = np.linspace(-.6, 4.9, 26); rr = np.linspace(w * .19, .05, 26); q = np.stack([x + rr * np.cos(a), y1 + (y0 - y1) * .36 + rr * np.sin(a), 0 * a], -1); q[:, 2] = [np.interp((yy - y1) / (y0 - y1), np.linspace(0, 1, n), P[:, m // 2, 2]) + .05 for yy in q[:, 1]]; p.tub('tinta', q, np.linspace(.13, .02, 26), 5, False, rb=.02, traco=.2, liv=.15)
+# a escrita deste mundo: letras inventadas, feitas dos traços de pincel de sempre. h = deitado, v = em pé, p = cai para a esquerda, n = cai para a direita, g = gancho, d = pingo. Caixa de 0 a 1, y para baixo
+LETRAS = [('d.5,.02', 'h.18,.08,.92', 'v.5,.18,.62', 'p.5,.55,.06,.98', 'n.5,.55,.96,.98'), ('h.12,.2,.8', 'v.24,.12,.50', 'g.78,.12,.50', 'h.50,.22,.78', 'h.72,.04,.96', 'v.5,.50,.99'), ('p.34,.0,.04,.46', 'v.20,.28,.98', 'h.22,.40,.98', 'g.80,.22,.96', 'h.52,.44,.78', 'd.58,.66'),
+    ('d.12,.10', 'd.08,.40', 'p.26,.58,.0,.98', 'h.14,.36,.98', 'v.66,.14,.92', 'h.50,.40,.92', 'h.94,.30,1.0'), ('h.10,.10,.90', 'p.44,.10,.08,.60', 'g.86,.34,.94', 'h.36,.34,.86', 'v.36,.38,.90', 'h.88,.36,.84'), ('v.5,.0,.98', 'h.26,.10,.90', 'p.46,.30,.04,.80', 'n.54,.30,.98,.80', 'h.70,.32,.68'),
+    ('p.50,.0,.02,.38', 'n.50,.0,1.0,.38', 'h.42,.26,.74', 'h.62,.10,.90', 'v.5,.42,.96', 'd.22,.80', 'd.80,.80'), ('h.06,.14,.86', 'h.30,.22,.78', 'v.5,.06,.60', 'h.58,.02,.98', 'p.40,.62,.10,1.0', 'n.56,.62,.94,1.0'), ('d.30,.04', 'd.70,.02', 'h.24,.06,.94', 'v.30,.24,.96', 'g.74,.24,.98', 'h.48,.32,.72', 'h.70,.32,.72')]
+def traco_de_pincel(q):
+    """Um traço da letra: pontos na caixa e a largura da cerda em cada um (o pincel pousa, corre e sai)."""
+    k, c = q[0], [float(x) for x in q[1:].split(',')]; t = np.linspace(0, 1, 7)
+    if k == 'h': y, x0, x1 = c; return np.stack([x0 + (x1 - x0) * t, y - .05 * t + .02 * np.sin(t * 3.1)], -1), np.interp(t, [0, .12, .5, .86, 1], [.05, .11, .07, .12, .03])
+    if k in 'vg':
+        x, y0, y1 = c; P = np.stack([x + .012 * np.sin(t * 4), y0 + (y1 - y0) * t], -1); w = np.interp(t, [0, .1, .5, 1], [.06, .13, .09, .10 if k == 'g' else .015])
+        return (np.vstack([P, [[x - .06, y1 + .02], [x - .16, y1 - .07]]]), np.r_[w, .07, .01]) if k == 'g' else (P, w)
+    if k in 'pn': x0, y0, x1, y1 = c; b = .10 * (1 if k == 'p' else -1); return np.stack([x0 + (x1 - x0) * t + b * np.sin(np.pi * t) * .6, y0 + (y1 - y0) * t], -1), np.interp(t, [0, .15, .6, .82, 1], [.05, .11, .09, .05, .01] if k == 'p' else [.02, .05, .10, .15, .01])
+    return np.stack([c[0] + .10 * t, c[1] + .12 * t], -1), np.interp(t, [0, .5, 1], [.02, .13, .03])
+def escreve(p, at, n, u, v, lu, lv, cor='tinta', liv=0., treme=0., g=None):
+    """Põe a letra `n` com o canto em (u, v) da folha e tamanho (lu, lv). `at(u, v)` = ponto no espaço."""
+    for q in LETRAS[n % len(LETRAS)]:
+        c, w = traco_de_pincel(q); c = c + (g.normal(0, treme, 2) if g is not None else 0); risca(p, lambda a, b: at(u + a * lu, v + b * lv), c, w, cor, liv)
+def risca(p, at, c, w, cor='tinta', liv=0.):
+    """Uma pincelada chapada: `c` = pontos na folha, `w` = largura em cada um."""
+    d = np.gradient(c, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-6; o = np.stack([-d[:, 1], d[:, 0]], -1) * (w * .5)[:, None]
+    P = np.array([[at(*e) for e in (a, b)] for a, b in zip(c + o, c - o)]); p.grade(cor, P, np.stack([np.tile([0, .2], (len(c), 1)), np.repeat(np.linspace(0, 1, len(c))[:, None], 2, 1)], -1), orienta=(P - [0, .6, 1]).reshape(-1, 3), traco=0, liv=liv)
+
+def vela(p, x, y0, y1, w, z=.2, sem=1, emblema='onda', barriga=.55, mat='papiro', corte=0):
+    """Vela alta de papiro, em listras, com a barra comida pelo vento. `emblema`: 'onda', 'letras', 'lua' ou nada. `corte`: 0 reta, 1 mais estreita em cima e sem furos, 2 com um canto arrancado."""
+    g = R_(sem); n, m = 17, 13; u, v = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, n)); on = lambda q, k: g.uniform(.2, 1, 5) @ np.sin(np.outer(np.arange(2, 7), q * 6.28 * k) + g.uniform(0, 6.28, (5, 1))) / 5; ba = .80 + .20 * on(np.linspace(0, 1, 97), 1.4); r = lambda a, b: (b > np.interp(a, np.linspace(0, 1, 97), ba)) | ((((a - .27) / .085)**2 + ((b - .52) / .13)**2 < 1) | (((a - .74) / .06)**2 + ((b - .33) / .07)**2 < 1) if corte == 0 else (((a - .80) / .07)**2 + ((b - .60) / .05)**2 < 1) if corte == 1 else (a + (1 - b) * -.55 > .78 + .03 * np.sin(b * 40)) | (((a - .30) / .05)**2 + ((b - .66) / .08)**2 < 1))
+    P = np.stack([x + (u - .5) * w * (1 - .06 * np.sin(np.pi * v)) * ((.78 + .26 * v) if corte == 1 else 1), y1 + (y0 - y1) * v, z + barriga * np.sin(np.pi * np.clip(v * 1.02, 0, 1))**.8 * (1 - (2 * u - 1)**2 * .55) + .05 * np.sin(u * 25)], -1); pano_rasgado(p, mat, P, np.stack([u * w, v * (y1 - y0)], -1), r)
+    for k in (.17, .83) if emblema == 'lua' else (.17, .5, .83):                                                                    # listras de tecido mais escuro, costuradas
+        j = np.argmin(np.abs(np.linspace(0, 1, m) - k)); q = P[:, max(j - 1, 0):j + 1] + [0, 0, .02]; fim = int(n * .72); p.grade(('papel' if mat == 'papiro_azul' else 'pano') if k == .5 else 'papiro' if mat == 'papiro_azul' else 'papiro_azul', q[:fim], np.stack([np.tile([0, .3], (fim, 1)), np.repeat(np.linspace(0, y1 - y0, n)[:fim, None], 2, 1)], -1), orienta=(q[:fim] - [0, 0, 1]).reshape(-1, 3), liv=(v[:fim, :2]**1.5 * .5).ravel(), traco=.3)
+    zz = lambda uu, vv: np.array([x + (uu - .5) * w * ((.78 + .26 * vv) if corte == 1 else 1), y1 + (y0 - y1) * vv, np.interp(vv, np.linspace(0, 1, n), [np.interp(uu, np.linspace(0, 1, m), P[i, :, 2]) for i in range(n)]) + .05])
+    if emblema == 'onda':                                                                        # onda pintada: a tripulação esperava o mar
+        a = np.linspace(-.6, 4.9, 26); rr = np.linspace(w * .19, .05, 26); q = np.array([zz(.5 + e * np.cos(b) / w, .36 - e * np.sin(b) / (y1 - y0)) for b, e in zip(a, rr)]); p.tub('tinta', q, np.linspace(.13, .02, 26), 5, False, rb=.02, traco=.2, liv=.15)
+    if emblema == 'lua':                                                                         # a lua em um gesto só, e embaixo dela três riscos de maré
+        a = np.linspace(-1.2, 4.75, 30); esc = w / (y1 - y0); lua = lambda e, h: zz(e, h * esc); risca(p, lua, np.stack([.50 + .20 * np.cos(a), .36 / esc - .20 * np.sin(a)], -1), np.interp(np.linspace(0, 1, 30), [0, .1, .7, 1], [.02, .075, .045, .004]), 'papel', .15)
+        for k in range(3): t = np.linspace(0, 1, 9); risca(p, lua, np.stack([.24 + .08 * k + .36 * t, (.64 + .05 * k) / esc - .012 * np.sin(t * 9)], -1), .026 * np.sin(np.pi * np.clip(t, .06, .97)), 'papel', .3)
+    if emblema == 'letras':                                                                      # o nome do navio
+        for k, c in enumerate((4, 0, 6)): escreve(p, zz, c, .57, .10 + .21 * k, .30, .19, liv=.15)
 
 # ================================================================ peças
 def nau_castelo():
     """A nau-castelo encalhada de proa para cima, com a torre inteira no convés. A areia cobre a popa."""
     p = Peca(); f = casco(p, 15.5, 5.0, 3.6, ((.30, .62, .085, .20), (.62, .50, .05, .16))); torre_de_bordo(p, -2.4, 3.2, 3, 5.0, 3.3); torre_de_bordo(p, 3.4, 3.35, 1, 2.8, 2.3)
     for x in np.linspace(-5.8, 4.8, 9): s = x / 15.5 + .5; q = f(s, 1.); B(p, 'janela' if int(x * 10) % 3 else 'tinta', q + [0, -.62, .02], (.62, .42, .10), traco=.6); B(p, 'madeira', q + [0, -.36, .06], (.84, .08, .16), traco=.6); B(p, 'madeira', q + [0, -.88, .06], (.84, .08, .16), traco=.6)
-    mastro(p, .9, 3.2, 8.4, ((.93, 2.4), (.45, 2.2)), .2, .3); vela(p, 1.1, 5.9, 10.9, 4.3, .25, 3)
+    mastro(p, .9, 3.2, 8.4, ((.93, 2.4), (.45, 2.2)), .2, .3); vela(p, 1.1, 5.9, 10.9, 4.3, .25, 3, 'onda')
     p.tub('laca', [(7.6, 4.3, 0), (9.0, 5.5, 0), (9.5, 6.6, 0)], [.17, .13, .06], 7); p.bola('ouro', (9.52, 6.75, 0), .2, 9, 7)
     for k, s in enumerate(np.linspace(.12, .9, 7)): ofuda(p, f(s, 1.) + [0, -.05, .16], .62, .16, None, k)
     return vira(p, rot(0, 0, 13) @ rot(-7, 0, 0))
@@ -102,10 +130,11 @@ def barco():
     """Barco pequeno, meio cheio de areia."""
     p = Peca(); casco(p, 4.4, 1.5, .85, ((.4, .6, .1, .3),), 18, 11, olho=False, conves=False); q, w = np.meshgrid(np.linspace(-1.9, 1.5, 9), np.linspace(-1, 1, 5)); P = np.stack([q, .50 + .14 * np.sin(q * 2) - .2 * (w**2), w * .58 * (1 - (np.abs(q) / 2.6)**2.4)], -1); p.grade('papiro', P, np.stack([q, w], -1), orienta=(P - [0, 1, 0]).reshape(-1, 3), traco=.3); [B(p, 'madeira', (x, .72, 0), (.24, .06, 1.25)) for x in (-1.1, .3)]; p.tub('madeira', [(-1.6, .9, .5), (1.9, 1.05, -.6)], [.03, .045], 6, frente=(0, 1, 0)); return vira(p, rot(9, 0, 8), (0, -.16, 0))
 
-def mastro_vela_b(): return mastro_vela(17, 'papel')
-def mastro_vela(sem=5, mat='pano'):
+def mastro_vela_b(): return mastro_vela(17, 'papel', 'letras', 2)
+def mastro_vela_c(): return mastro_vela(23, 'papiro_azul', 'lua', 1)
+def mastro_vela(sem=5, mat='pano', emblema='onda', corte=0):
     """Mastro que sobrou de um navio enterrado, com a vela aberta: é a sombra do caminho. Vela de 5 m, a 2 m do chão."""
-    p = Peca(); mastro(p, 0, -.4, 7.9, ((.94, 2.7), (.30, 1.5)), .19, .22); vela(p, .15, 1.9, 6.95, 5.0, .16, sem, barriga=.7, emblema=sem == 5, mat=mat); a = np.array([(-2.45, 6.9, .1), (-3.4, 3.2, .3), (-4.0, 0, .5)], float); [p.tub('casca', a * [s, 1, 1], .022, 4, False, traco=.4) for s in (1, -1)]
+    p = Peca(); mastro(p, 0, -.4, 7.9, ((.94, 2.7), (.30, 1.5)), .19, .22); vela(p, .15, 1.9, 6.95, 5.0, .16, sem, barriga=.7, emblema=emblema, mat=mat, corte=corte); a = np.array([(-2.45, 6.9, .1), (-3.4, 3.2, .3), (-4.0, 0, .5)], float); [p.tub('casca', a * [s, 1, 1], .022, 4, False, traco=.4) for s in (1, -1)]
     [ofuda(p, (x, 6.95 - .05 * abs(x), .30), .9, .19, None, i, .9) for i, x in enumerate((-2.5, 2.55))]; r = R_(3); [Ce.pedra_solta(p, 'rocha', (x, .02, z), (.42, .3, .36), i + 40, 9, 6) for i, (x, z) in enumerate(((-.5, .15), (.45, .2), (.05, -.45)))]; return p
 
 def postes_toldo():
@@ -125,19 +154,35 @@ def torii_areia():
     [ofuda(p, (xx, 3.72 - .75 * (1 - (xx / 3.3)**2) - .1, .42), .95 - .08 * abs(xx), .22, None, i, .9) for i, xx in enumerate(np.linspace(-2.6, 2.6, 7))]
     return vira(p, rot(0, 0, 4) @ rot(3, 0, 0))
 
-def rolo_gigante():
+def rolo_gigante(coluna=None):
     """Um papiro do tamanho de uma casa, desenrolado duna abaixo. A letra foi raspada: só sobrou a primeira linha. Do alto (y = 5,6; z = -6,4) até o caminho (y = 0,05; z = 0)."""
     p = Peca(); w = 5.4; n, m = 25, 9; u, v = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, n)); z = -6.4 + 6.6 * v; y = 5.5 * (1 - v)**1.35 + .05 + .13 * np.sin(v * 15) * (1 - v) + .07 * np.sin(u * 7 + v * 5) * (1 - v * .7); P = np.stack([(u - .5) * w + .22 * np.sin(v * 3.2), y, z], -1); p.grade('papel', P, np.stack([u * w, v * 9], -1), orienta=(P - [0, 2, 1]).reshape(-1, 3)); q = P - [0, .05, 0]; p.grade('papiro', q, np.stack([u * w, v * 9], -1), orienta=(q + [0, 2, -1]).reshape(-1, 3), traco=.4)
     for a, b, mm in ((0, 1, 'papiro_azul'), (m - 2, m - 1, 'papiro_azul')): q = P[:, [a, b]] + [0, .02, .015]; q[:, 1 if a == 0 else 0] = q[:, 0] + (q[:, 1] - q[:, 0]) * .62 if a == 0 else q[:, 1] + (q[:, 0] - q[:, 1]) * .62; p.grade(mm, q, np.stack([np.tile([0, .5], (n, 1)), np.repeat(np.linspace(0, 9, n)[:, None], 2, 1)], -1), orienta=(q - [0, 2, 1]).reshape(-1, 3), traco=.3)
     q = curva(np.array([(-3.05, 5.75, -6.5), (0, 5.72, -6.5), (3.05, 5.75, -6.5)], float), 5); p.tub('papel', q, .52, 14, frente=(0, 1, 0)); [(p.tub('laca', [(s * 3.0, 5.75, -6.5), (s * 3.75, 5.75, -6.5)], [.17, .20], 9, frente=(0, 1, 0)), p.bola('ouro', (s * 3.86, 5.75, -6.5), .27, 10, 7), p.tub('ouro', [(s * 2.75, 5.75, -6.5), (s * 2.98, 5.75, -6.5)], .56, 14, frente=(0, 1, 0))) for s in (-1, 1)]
     at = lambda uu, vv: np.array([np.interp(vv, np.linspace(0, 1, n), [np.interp(uu, np.linspace(0, 1, m), P[i, :, k]) for i in range(n)]) for k in range(3)]) + [0, .05, .04]; g = R_(14)
-    for col in range(5):                                                                         # colunas de escrita: a da direita inteira, as outras raspadas
-        uu = .82 - .16 * col
-        for k in range(11):
-            v0 = .15 + .066 * k
-            if g.random() < (0, .35, .55, .72, .8)[col]: continue
-            for i in range(5): a = np.array([uu + g.uniform(-.018, .018), v0 + (i - 2) * .010]); d = np.array([g.uniform(.05, .095), g.uniform(-.004, .003)]) if i % 2 == 0 else np.array([g.uniform(-.03, .03), g.uniform(.026, .042)]); q = np.stack([at(*(a + d * h)) for h in (-.5, -.1, .5)]); p.tub('tinta', q, [.040, .026, .010], 4, rb=[.012, .012, .006], traco=0, frente=(0, 1, 0))
+    if coluna is not None: p = Peca()                                                          # só as letras de uma coluna: elas aparecem quando a sombra passa (scripts/story/sundial.gd)
+    for col in range(4):                                                                         # colunas de escrita, da direita para a esquerda: a primeira inteira, as outras raspadas
+        for k in range(8):
+            if g.random() < (0, .42, .62, .80)[col]:
+                a = np.array([.725 - .19 * col, .16 + .098 * k]) + g.uniform(-.02, .02, 2)
+                if g.random() < .6 and coluna is None: q = np.array([at(a[0] + .13 * e, a[1] + .045 + .012 * np.sin(e * 5 + k)) for e in np.linspace(0, 1, 6)]); p.tub('papiro', q, [.03, .16, .20, .17, .10, .02], 4, rb=.008, traco=.1, frente=(0, 1, 0))      # onde a lâmina raspou
+                continue
+            letra = int(g.integers(0, 9)) if col else (3, 5, 0, 7, 2, 8, 1, 6)[k]
+            if coluna == col: escreve(p, at, letra, .725 - .19 * col + .006 * np.sin(k * 3.7 + col), .15 + .098 * k, .145, .080, g=R_(col * 10 + k), treme=.012)
     return p
+def letras_0(): return rolo_gigante(0)
+def letras_1(): return rolo_gigante(1)
+def letras_2(): return rolo_gigante(2)
+def letras_3(): return rolo_gigante(3)
+
+def concha():
+    """A concha da crista: um búzio de papel, com voltas que crescem, espinhos de ouro no ombro e a boca aberta."""
+    p = Peca(); t = np.linspace(0, 1, 150); a = t * 6.283 * 4.6 + .4; g = np.exp(2.7 * (t - 1)); boca = 1 + .30 * np.clip((t - .93) / .07, 0, 1)**2; x = .50 * (1 - g) - .10; R = .098 * g; r = .112 * g * boca
+    q = np.stack([x, .20 + np.cos(a) * R, np.sin(a) * R], -1); fora = np.stack([0 * t, np.cos(a), np.sin(a)], -1); p.tub('papel', q, r, 11, frente=(1, 0, 0), traco=.45)
+    k = t > .30; p.tub('ouro', (q + fora * r[:, None] * .99)[k], (.012 * g + .002)[k], 5, False, traco=.2)
+    for u in np.linspace(.66, .965, 8):                # espinhos curtos, maiores perto da boca
+        i = int(u * 149); d = fora[i] * .9 + np.array([.35, 0, 0]); d /= np.linalg.norm(d); b = q[i] + d * r[i] * .86; p.tub('papel', np.stack([b, b + d * .042 * g[i], b + d * .085 * g[i]]), np.array([.026, .015, .003]) * g[i], 5, traco=.3)
+    c = q[-1]; n = q[-1] - q[-3]; n /= np.linalg.norm(n); p.tub('laca', np.stack([c - n * .03, c + n * .012]), np.array([r[-1] * .86, r[-1] * .74]), 12, frente=(1, 0, 0), traco=.2); return p
 
 def porta_papiro():
     """A porta por onde ele chegou: um papiro em branco, em pé, sem parede nenhuma atrás."""
@@ -170,7 +215,7 @@ def cs_porao():
     torre_de_bordo(p, 2.2, H + .44, 2, 5.4, 3.0, -3.0); mastro(p, -4.6, H + .3, 6.4, ((.9, 2.2),), .2, -.3); vela(p, -4.85, H + 1.9, H + 6.0, 4.0, .3, 13); return p
 
 
-PECAS = ['nau_castelo', 'nau_de_pe', 'proa', 'ancora', 'barco', 'mastro_vela', 'mastro_vela_b', 'postes_toldo', 'torii_areia', 'rolo_gigante', 'porta_papiro', 'cs_porao']; SOLTAS = ('nau_castelo', 'nau_de_pe', 'proa', 'torii_areia', 'cs_porao', 'rolo_gigante')
+PECAS = ['nau_castelo', 'nau_de_pe', 'proa', 'ancora', 'barco', 'mastro_vela', 'mastro_vela_b', 'mastro_vela_c', 'postes_toldo', 'torii_areia', 'rolo_gigante', 'letras_0', 'letras_1', 'letras_2', 'letras_3', 'concha', 'porta_papiro', 'cs_porao']; SOLTAS = ('nau_castelo', 'nau_de_pe', 'proa', 'torii_areia', 'cs_porao', 'rolo_gigante', 'letras_0', 'letras_1', 'letras_2', 'letras_3')
 # as luzes daqui vão num arquivo só delas: data/luzes.json é de todos os capítulos
 if __name__ == '__main__':
     arq = os.path.join(Ce.RAIZ, 'data/luzes_deserto.json'); L = json.load(open(arq)) if os.path.exists(arq) else {}

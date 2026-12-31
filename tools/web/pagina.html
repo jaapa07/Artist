@@ -14,6 +14,7 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
 #capa>*{position:relative}
 #capa img{width:min(560px,42vw,82vh);height:auto}
 #capa p{margin:0;max-width:34ch}
+@media(orientation:landscape) and (max-height:430px){#capa{gap:6px;padding-top:10px;padding-bottom:max(16px,env(safe-area-inset-bottom))}#capa img{width:min(38vw,70vh)}}
 @media(orientation:portrait){#capa{background-image:url(capa-alta.jpg);background-position:46% 60%;justify-items:center;text-align:center;padding-inline:20px}#capa::before{background:linear-gradient(#120c2699,#120c2600 26%,#120c2600 58%,#120c26e6 84%)}#capa img{width:min(420px,84vw)}}
 button{font:600 20px/1 inherit;font-family:inherit;color:#fff;background:#2356e8;border:2px solid #8fc4ff;border-radius:999px;min-height:58px;padding:0 44px;cursor:pointer;box-shadow:0 0 34px #2f7bff99}
 button:disabled{background:#2a2150;border-color:#5b4f8c;color:#d8cff0;box-shadow:none;cursor:default}
@@ -27,7 +28,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <body>
 <canvas id="canvas" tabindex="0"></canvas>
 <main id="capa">
-  <img src="titulo.webp" alt="The Magical Artist" width="1134" height="804">
+  <img src="titulo.webp" alt="The Magical Artist" width="1134" height="775">
   <span></span>
   <p id="ajuda"></p>
   <div id="barra" role="progressbar" aria-label="Carregando"><i></i></div>
@@ -64,7 +65,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
   // Baixa primeiro o que o capítulo escolhido usa; o resto chega por trás, com o jogo aberto. O que já veio fica guardado no aparelho.
   const DE = {}; for (const a of CFG.arquivos) (DE[a.de] ||= []).push(a); for (const g in DE) { DE[g].bytes = DE[g].reduce((s, a) => s + a.bytes, 0); DE[g].lidos = 0; }
-  const doCap = n => Object.keys(DE).filter(g => /^c\d+$/.test(g) && g.slice(1).includes(String(n))), soma = (gs, k) => gs.reduce((s, g) => s + DE[g][k], 0);
+  const doCap = n => Object.keys(DE).filter(g => /^c[1-9a-j]+$/.test(g) && g.slice(1).includes('123456789abcdefghij'[n - 1])), soma = (gs, k) => gs.reduce((s, g) => s + DE[g][k], 0);
   let cap = 1; try { cap = Math.max(1, +localStorage.getItem('tma_cap') || 1); } catch (e) {}
   const abrir = ['motor', 'comum', ...doCap(cap)]; let fila = [...new Set([...abrir, ...doCap(cap + 1), 'resto', ...(toque ? [] : Object.keys(DE))])].filter(g => DE[g]), jogo = null, ativos = 0, falhou = false; const prontos = {}, noJogo = {}, espera = {};
   const traco = $('barra').firstElementChild, anda = () => { const p = Math.min(soma(abrir, 'lidos') / soma(abrir, 'bytes'), 1); traco.style.width = p * 100 + '%'; if (!aberto && !falhou && p < 1) botao.textContent = 'Carregando ' + Math.floor(p * 100) + '%'; };

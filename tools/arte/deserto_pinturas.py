@@ -1,5 +1,5 @@
 """As duas pinturas do Mar de Areia: o fundo (dunas com a torre; o mar da pintura original vira duna ao longe, porque aqui ele sumiu) e a areia do chão, que se repete nos dois sentidos.
-uso: python3 deserto_pinturas.py <pintura de 1536 x 640>"""
+uso: python3 deserto_pinturas.py [pintura de 1536 x 640]      (sem a pintura, só a areia)"""
 import os, sys
 import cv2
 import numpy as np
@@ -16,9 +16,28 @@ def fundo(arq):
     b = nd.gaussian_filter(((x > 1090) & (y > 352 + .42 * np.abs(1536 - x) * .55)).astype(float), 9)[..., None]; liso = cv2.GaussianBlur(cv2.inpaint(np.clip(C, 0, 255).astype('u1'), nd.binary_dilation((C.mean(-1) < 118) & (x > 1060) & (y > 345), iterations=9).astype('u1') * 255, 9, cv2.INPAINT_TELEA), (0, 0), 7).astype(float); C = C * (1 - b) + liso * b
     a = nd.gaussian_filter(mar.astype(float), .8)[..., None]; C = C * (1 - a) + faixa * a; Image.fromarray(np.clip(C, 0, 255).astype('u1')).save(os.path.join(AQUI, 'fundos', 'bg_deserto.webp'), quality=90)
 def areia(n=1024):
-    """Marcas de vento: linhas de crista que ondulam, se juntam e somem, com grão por cima."""
-    r = np.random.default_rng(10); g = lambda s: (lambda q: (q - q.mean()) / q.std())(nd.gaussian_filter(r.standard_normal((n, n)), s, mode='wrap')); y = np.mgrid[0:n, 0:n][0] / n; a, b, c = g(110), g((22, 60)), g(70)
-    f = 2 * np.pi * (15 * y) + 1.5 * a + .75 * b; o = np.sin(f + .45 * np.sin(f)); forca = np.clip(.62 + .34 * c, .12, 1.); L = o * forca; L = nd.gaussian_filter(L, 1.6, mode='wrap'); ris = np.clip(np.sin(f * 1 + 1.9), 0, 1)**10 * forca
-    base = np.array([226, 194, 146.]); C = base + np.clip(L, -1, 1)[..., None] * np.array([13, 14, 15]) + ris[..., None] * np.array([12, 12, 12]) - (np.clip(np.sin(f - 1.2), 0, 1)**6 * forca)[..., None] * np.array([26, 30, 28]) + (g(46) * 5)[..., None] * np.array([1, .9, .7]) + (g(.9) * 3.2)[..., None]
-    C += ((g(1.1) > 3.1) * -40.)[..., None]; Image.fromarray(np.clip(C, 0, 255).astype('u1')).save(os.path.join(AQUI, 'deserto', 'areia.webp'), quality=90)
-if __name__ == '__main__': fundo(sys.argv[1]); areia()
+    """O que o sombreador da areia lê (não é cor): R = ondinhas do vento, curtas e quebradas, claras na crista; G = grão; B = ondulação larga. Repete nos dois sentidos."""
+    r = np.random.default_rng(10); y, x = np.mgrid[0:n, 0:n] / n; h = np.zeros((n, n)); norma = lambda q: (q - q.mean()) / q.std()
+    for _ in range(90):                                                                   # soma de muitas ondas de rumo parecido: as cristas nascem, se juntam em forquilha e somem, como na praia
+        k = r.normal(27, 3.4); a = r.normal(0, .30); kx, ky = round(k * np.sin(a)), round(k * np.cos(a)); h += np.sin(2 * np.pi * (kx * x + ky * y) + r.uniform(0, 6.28))
+    h = norma(h); d = norma(np.roll(h, 2, 0) - np.roll(h, -2, 0)); crista = np.clip(h - .75, 0, 1.4) / 1.4; R = .5 + .115 * np.clip(d, -2, 2) + .16 * crista
+    fino = norma(r.standard_normal((n, n))); medio = norma(nd.gaussian_filter(r.standard_normal((n, n)), 1.1, mode='wrap')); G = .5 + .10 * fino + .07 * medio; G = np.where(norma(nd.gaussian_filter(r.standard_normal((n, n)), .8, mode='wrap')) > 3.15, .16, G)
+    B = .5 + .17 * norma(nd.gaussian_filter(r.standard_normal((n, n)), (52, 90), mode='wrap')); Image.fromarray((np.clip(np.dstack([R, G, B]), 0, 1) * 255).astype('u1')).save(os.path.join(AQUI, 'deserto', 'areia.webp'), quality=80)
+def tarde():
+    """O mesmo horizonte ao pôr do sol: céu em brasa e violeta, o sol baixo entre as nuvens, areia rosada (crista, missão 6). Sai de bg_deserto.webp."""
+    P = os.path.join(AQUI, 'fundos'); a = np.asarray(Image.open(os.path.join(P, 'bg_deserto.webp')).convert('RGB')).astype(float) / 255; n, m = a.shape[:2]; y, x = np.mgrid[0:n, 0:m]; v = y / n; lum = (a @ [.3, .59, .11])[..., None]; rampa = lambda t, l: np.stack([np.interp(t, [q[0] for q in l], [q[1][k] for q in l]) for k in range(3)], -1)
+    hz = 232 / 640; ceu = rampa(v / hz, [(0, (.20, .16, .42)), (.35, (.46, .24, .50)), (.68, (.93, .44, .36)), (1, (1., .74, .42))]); quente = np.clip((a[..., 0] - a[..., 2]) * 2.2 + .55, 0, 1)[..., None]; nuvem = np.clip((lum - .62) * 3.2, 0, 1); C = ceu * (.80 + .35 * lum) * (1 - nuvem) + nuvem * (ceu * .45 + np.array([1., .62, .46]) * .62)
+    d = np.hypot(x - 560, (y - 196) * 1.0); C += np.exp(-(d / 190)**2)[..., None] * np.array([.55, .30, .10]) * .9; disco = np.clip((46 - d) / 1.6, 0, 1)[..., None]; C = C * (1 - disco) + np.array([1., .93, .70]) * disco
+    chao = rampa(lum[..., 0], [(0, (.09, .06, .20)), (.35, (.34, .19, .42)), (.62, (.74, .38, .42)), (.86, (1., .66, .44)), (1, (1., .84, .62))]) * (.92 + .10 * v[..., None]); bz = np.exp(-(np.abs(v - hz) / .05)**2)[..., None] * .55; chao = chao * (1 - bz) + np.array([1., .70, .46]) * bz
+    k = np.clip((v - hz) * 160, 0, 1)[..., None]; torre = ((x > 1190) & (x < 1450) & (y > 70) & (y < 345) & (lum[..., 0] < .56) & ((a[..., 2] - a[..., 0]) < .22) & (np.abs(x - 1316) < 30 + (y - 90) * .52))[..., None]; torre = nd.gaussian_filter(torre.astype(float), (.8, .8, 0)); fora = C * (1 - k) + chao * k; T = rampa(lum[..., 0], [(0, (.07, .05, .18)), (.6, (.44, .24, .42))]); fora = fora * (1 - torre) + T * torre
+    Image.fromarray((np.clip(fora, 0, 1) * 255).astype('u1')).save(os.path.join(P, 'bg_deserto_tarde.webp'), quality=88)
+def mao():
+    """A sombra comprida demais: um braço que vem do horizonte e uma mão de dedos longos, só a mancha (alfa). Sem dono."""
+    n, m = 512, 1024; y, x = np.mgrid[0:n, 0:m].astype(float); d = np.full((n, m), 1e9)
+    def osso(pts, raios):
+        nonlocal d; P = np.array(pts, float); t = np.linspace(0, len(P) - 1, 60); q = np.stack([np.interp(t, range(len(P)), P[:, k]) for k in (0, 1)], -1); q = nd.gaussian_filter1d(q, 3., axis=0, mode='nearest'); r = np.interp(t, range(len(P)), raios)
+        for (a, b), e in zip(q, r): d = np.minimum(d, np.hypot(x - a, y - b) - e)
+    osso([(-60, 250), (180, 262), (360, 250), (470, 256)], [96, 60, 40, 46]); osso([(470, 256), (545, 256), (600, 262)], [50, 74, 64])
+    for p, r in (([(585, 208), (700, 150), (800, 128), (905, 140)], [26, 21, 17, 4]), ([(610, 238), (745, 206), (865, 200), (985, 222)], [27, 22, 17, 4]), ([(610, 276), (745, 272), (865, 282), (975, 314)], [26, 21, 16, 4]), ([(585, 310), (695, 338), (790, 362), (875, 408)], [24, 18, 14, 4]), ([(525, 210), (580, 120), (650, 66), (715, 50)], [30, 23, 17, 4])): osso(p, r)
+    a = np.clip(.5 - d / 9., 0, 1); longe = nd.gaussian_filter(a, 9); u = np.clip((x - 90) / 420, 0, 1); a = (longe * (1 - u) + a * u) * np.clip(x / 210, 0, 1); Image.fromarray(np.dstack([np.full((n, m, 3), 255, 'u1'), (a * 255).astype('u1')])).save(os.path.join(AQUI, 'deserto', 'mao.webp'), quality=85)
+if __name__ == '__main__': areia(); tarde(); mao(); len(sys.argv) > 1 and fundo(sys.argv[1])
