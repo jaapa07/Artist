@@ -3,7 +3,8 @@ extends Node3D
 ## Tudo que acerta e é acertado: armas, golpes dos monstros, orbes, escolha de alvo e efeitos de impacto.
 
 signal venceu(e: InkEnemy)
-const TIPOS := {"sedento": "res://scripts/enemy_ai/thirsty_enemy.gd", "marionete": "res://scripts/enemy_ai/marionette_enemy.gd", "contrarregra": "res://scripts/enemy_ai/stagehand_enemy.gd", "mestre": "res://scripts/enemy_ai/mask_master_enemy.gd", "mestre_duplo": "res://scripts/enemy_ai/mask_double.gd", "respingo": "res://scripts/enemy_ai/splat_enemy.gd", "ladrao": "res://scripts/enemy_ai/thief_splat.gd", "mancha_viva": "res://scripts/enemy_ai/stain_enemy.gd", "olho": "res://scripts/enemy_ai/eye_enemy.gd", "caco": "res://scripts/enemy_ai/shard_enemy.gd", "breu": "res://scripts/enemy_ai/gloom_enemy.gd", "uivo": "res://scripts/enemy_ai/howl_enemy.gd", "imitador": "res://scripts/enemy_ai/mimic_enemy.gd", "golem": "res://scripts/enemy_ai/golem_boss.gd", "onca": "res://scripts/enemy_ai/jaguar_boss.gd", "caligrafo": "res://scripts/enemy_ai/calligrapher_enemy.gd"}
+signal flechou(onde: Vector3, em: Node)        # uma flecha tocou: um monstro, quem está no grupo "alvo_de_flecha", uma parede, ou null (chão, ou acabou o voo)
+const TIPOS := {"kellan": "res://scripts/enemy_ai/copy_boss.gd", "copiador": "res://scripts/enemy_ai/copy_boss.gd", "escorpiao": "res://scripts/enemy_ai/big_boss.gd", "capitao": "res://scripts/enemy_ai/big_boss.gd", "rasgado": "res://scripts/enemy_ai/big_boss.gd", "papel": "res://scripts/enemy_ai/paper_enemy.gd", "sedento": "res://scripts/enemy_ai/thirsty_enemy.gd", "marionete": "res://scripts/enemy_ai/marionette_enemy.gd", "contrarregra": "res://scripts/enemy_ai/stagehand_enemy.gd", "mestre": "res://scripts/enemy_ai/mask_master_enemy.gd", "mestre_duplo": "res://scripts/enemy_ai/mask_double.gd", "respingo": "res://scripts/enemy_ai/splat_enemy.gd", "ladrao": "res://scripts/enemy_ai/thief_splat.gd", "mancha_viva": "res://scripts/enemy_ai/stain_enemy.gd", "olho": "res://scripts/enemy_ai/eye_enemy.gd", "caco": "res://scripts/enemy_ai/shard_enemy.gd", "breu": "res://scripts/enemy_ai/gloom_enemy.gd", "uivo": "res://scripts/enemy_ai/howl_enemy.gd", "imitador": "res://scripts/enemy_ai/mimic_enemy.gd", "golem": "res://scripts/enemy_ai/golem_boss.gd", "onca": "res://scripts/enemy_ai/jaguar_boss.gd", "caligrafo": "res://scripts/enemy_ai/calligrapher_enemy.gd"}
 var cerco: Array[WallGate] = []                # portões que apanham (scripts/story/wall_siege.gd)
 var cerco_dano := 0.5
 var inimigos: Array[InkEnemy] = []
@@ -15,6 +16,7 @@ var fraquezas: Weakness                        # o golpe que cada monstro teme e
 var sem_mouse := false                         # testes automáticos
 var coisas: Breakables                         # vasos, barris e caixotes do caminho
 var capim: GrassCutter
+var muralhas: Array = []                       # scripts/summoning/scroll_summon.gd: param golpes e projéteis
 var gotas: ColorDrops
 
 func _ready() -> void:
@@ -39,6 +41,25 @@ func limpa() -> void:
 func limpa_orbes() -> void:
 	for o: InkOrb in orbes.duplicate(): o.queue_free()
 	orbes.clear()
+
+# ---------------------------------------------------------------- a flecha-traço
+var _flechas: Array = []                       # prontas para voar
+var _chamas: Array = []                        # scripts/combat/ink_glow.gd
+
+## Uma flecha de `de` na direção de `para` (e além). `forca` 1 = um tiro bem puxado. Avisa em `flechou` cada coisa que tocar.
+func flecha(de: Vector3, para: Vector3, forca := 1.0) -> Node3D:
+	var f: Node3D = _flechas.pop_back() if not _flechas.is_empty() else null
+	if f == null: f = load("res://scripts/combat/ink_arrow.gd").new(); add_child(f)
+	f.parte(de, para, forca); return f
+func devolve_flecha(f: Node3D) -> void: _flechas.append(f)
+
+## Deixa uma chama de tinta por alguns segundos (de noite, ela é luz). `em`: quem a leva consigo.
+func acende(p: Vector3, seg := 3.0, em: Node = null, raio := 3.4) -> void:
+	var melhor: Node3D = null
+	for g: Node3D in _chamas: if g.livre(): melhor = g; break
+	if melhor == null and _chamas.size() < 4: melhor = load("res://scripts/combat/ink_glow.gd").new(); add_child(melhor); _chamas.append(melhor)
+	if melhor == null: melhor = _chamas.pop_front(); _chamas.append(melhor)
+	melhor.acende(p, seg, em, raio)
 
 func vivos() -> int: return inimigos.filter(func(e: InkEnemy) -> bool: return e.vivo()).size()
 
@@ -86,7 +107,8 @@ func arma_toca(a: Vector3, b: Vector3, r: float, dano: float, forca: float, ja: 
 func acerta(e: InkEnemy, dano: float, forca: float, onde: Vector3, de: Vector3, sozinho := false, golpe := "") -> void:
 	var dir := e.centro() - de; dir.y = 0.0; dir = dir.normalized() if dir.length() > 0.01 else Vector3.RIGHT
 	if Game.missoes and Game.missoes.noite.atravessa(e, golpe): Game.missoes.noite.fura(e, onde, dir, sozinho); return
-	var q := Weakness.quanto(e.tipo, golpe); onde.z += 0.35; dano = tracos.dano(e, dano * Weakness.vale(q), golpe); e.recebe(dano, dir, forca); tracos.acertou(e, golpe); fx.clarao(onde, (1.1 + forca * 0.12) * (0.6 if q < 0 else 1.0), 0.15, 1.1, 1.3); fx.respingo(onde, dir + Vector3(0, 0.35, 0.2), 4.0 + forca * 0.6, (12 + int(forca)) / (3 if q < 0 else 1), e.tinta(), 0.12)
+	var q := Weakness.quanto(e.tipo, golpe); onde.z += 0.35; dano = tracos.dano(e, dano * Weakness.vale(q), golpe); if e is CopyBoss: dano *= (e as CopyBoss).aprende(golpe)
+	e.recebe(dano, dir, forca); tracos.acertou(e, golpe); fx.clarao(onde, (1.1 + forca * 0.12) * (0.6 if q < 0 else 1.0), 0.15, 1.1, 1.3); fx.respingo(onde, dir + Vector3(0, 0.35, 0.2), 4.0 + forca * 0.6, (12 + int(forca)) / (3 if q < 0 else 1), e.tinta(), 0.12)
 	if q != 0: fraquezas.marca(e, q, onde, dir, sozinho)
 	if not sozinho: Game.congela(0.035 + 0.008 * forca + (0.03 if q > 0 else 0.0))
 	Game.cam.treme((0.12 + 0.045 * forca) * (0.45 if sozinho else 1.0)); Sound.toca("impacto", (-5.0 if sozinho else 0.0) - (7.0 if q < 0 else 0.0), randf_range(0.92, 1.1)); traco.conta(golpe if golpe not in InkTraits.ECOS else ""); Game.jogador.tinta.soma(1.6 * traco.vale("tinta")); Game.jogador.soma_brilho((2.6 + forca * 0.3) * traco.vale("brilho"))
@@ -106,6 +128,7 @@ func rebate(p: Vector3, r: float, de: Vector3) -> void:
 # ---------------------------------------------------------------- golpes dos monstros
 ## Golpe em arco: acerta se o Sakray estiver a menos de `r` do ponto. Devolve o resultado da defesa.
 func golpe_em(p: Vector3, r: float, dano: float, de: Vector3) -> String:
+	for m: Node3D in muralhas.duplicate(): if m.para(p, r, dano, de): return "defendeu"
 	if coisas: coisas.estoura(p, r * 0.8)
 	var j := Game.jogador; var c := j.global_position; var q := Geometry3D.get_closest_point_to_segment(p, c + Vector3(0, 0.25, 0), c + Vector3(0, 1.35, 0))
 	if q.distance_to(p) > r + 0.25:

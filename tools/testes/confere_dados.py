@@ -54,7 +54,7 @@ FORMAS = set(re.findall(r'^\t\t\t"(\w+)": ', scripts['scripts/story/dark_room.gd
 LAMPADAS = {'apagada', 'acesa', 'quebrada', 'azul'}
 for p in ordem:
     s = missoes[p]; r = json.loads(s); livres = set(de_antes); vistos = set(de_antes)      # quem ganhou o rosto num capítulo continua com ele nos outros
-    fase = json.load(open('data/fases/%s.json' % r.get('fase', r['mundo']))); lamps = {l['id'] for l in fase.get('lampadas', []) + r.get('lampadas', [])}; vaos_ = {l['id'] for l in fase.get('lacunas', []) + r.get('lacunas', []) + fase.get('portoes', []) + fase.get('deserto', {}).get('toldos', [])}
+    fase = json.load(open('data/fases/%s.json' % r.get('fase', r['mundo']))); lamps = {l['id'] for l in fase.get('lampadas', []) + r.get('lampadas', [])}; vaos_ = {l['id'] for l in fase.get('lacunas', []) + r.get('lacunas', []) + fase.get('portoes', []) + fase.get('deserto', {}).get('toldos', []) + fase.get('deserto', {}).get('canais', [])}
     if not r.get('fim', {}).get('frase'): ruins.append('%s: falta fim.frase (a tela de fim quando ainda não há o próximo capítulo)' % p)
     def confere(pedaco, onde):
         for quem, t in textos(pedaco):
@@ -117,7 +117,7 @@ for p in ordem:
                     else: atual = junto
                 if linhas > 3: avisos.append('%s: fala de %d linhas vira duas folhas' % (onde, linhas))
             if q['tipo'] == 'musica' and q['nome'] and os.path.isdir('audio/musica'): existe('audio/musica/%s.ogg' % q['nome'], 'música')
-    faltam = [g['quem'] for g in r.get('gente', []) if g['quem'] not in livres]
+    faltam = [g['quem'] for g in r.get('gente', []) if g['quem'] not in livres and elenco[g['quem']].get('preso') and r.get('parte', 1) >= elenco[g['quem']].get('volta_em', 0)]      # volta_em: o capítulo em que o rosto volta
     de_antes |= livres
     if faltam: ruins.append('%s: terminam sem rosto: %s' % (p, ', '.join(faltam)))
 
@@ -159,7 +159,7 @@ for k, v in mons.items():
     if 'como' in v: pede(v['como'] in mons, 'fraquezas: "%s" copia quem não existe' % k); continue
     pede(set(v['teme'] + v['aguenta']) <= set(golpes) | paginas, 'fraquezas: "%s" fala de golpe ou página que não existe' % k); pede(not set(v['teme']) & set(v['aguenta']), 'fraquezas: "%s" teme e aguenta a mesma coisa' % k); pede(len(v['teme']) >= 2 and v['aguenta'], 'fraquezas: "%s" precisa temer dois golpes e aguentar um' % k)
 certos = [v for v in mons.values() if 'como' not in v]
-for r in ['corte', 'ponta'] + sorted(paginas): pede(any(r in v['teme'] for v in certos) and any(r in v['aguenta'] for v in certos), 'fraquezas: "%s" precisa vencer um monstro e sofrer com outro' % r)
+for r in ['corte', 'ponta'] + sorted(set(paginas) - {'copia'}): pede(any(r in v['teme'] for v in certos) and any(r in v['aguenta'] for v in certos), 'fraquezas: "%s" precisa vencer um monstro e sofrer com outro' % r)
 pedidos = {x for s in scripts.values() for x in re.findall(r'Game\.ensina\("(\w+)"|ajuste\.ensina\.(?!has\b)(\w+)', s) for x in x if x} | {'bau', 'lacre_bau', 'lacre_portao', 'lacre_porta'}      # as últimas nascem de f.que
 for k in sorted(pedidos | set(d['ensina'])):
     t = d['ensina'].get(k); pede(t is not None, 'falta a explicação "%s"' % k); pede(k in pedidos, 'explicação sem uso: ' + k)
@@ -210,7 +210,7 @@ for p in glob.glob('data/brindes/*.json'):
         chave = (c[1], c[2], c[5] if len(c) > 5 else 0)
         if chave in lugares: ruins.append('%s: duas coisas no mesmo lugar: %s' % (p, chave))
         lugares.add(chave)
-    vaos = {l['id']: l for l in fase.get('lacunas', []) + fase.get('portoes', []) + fase.get('portas', []) + fase.get('deserto', {}).get('toldos', [])}
+    vaos = {l['id']: l for l in fase.get('lacunas', []) + fase.get('portoes', []) + fase.get('portas', []) + fase.get('deserto', {}).get('toldos', []) + fase.get('deserto', {}).get('canais', [])}
     for i, c in enumerate(b['coisas']):
         for l in vaos.values():
             if l.get('que') == 'degrau' and l['y'] < 2.3 and abs(c[1] - l['x']) < 1.6 and abs(c[2] - l['z']) < 1.2 or l.get('que') == 'lanterna' and abs(c[1] - l['x']) < 0.7 and abs(c[2] - l['z']) < 0.8: ruins.append('%s: %s %d dentro de "%s"' % (p, c[0], i, l['id']))

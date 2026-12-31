@@ -382,11 +382,15 @@ func _luz_perto(x: float) -> float:
 
 func _segue(dt: float) -> void:
 	if Game.missoes.quieto: _anda(0); return
+	if Game.missoes.mergulho: var r := Game.missoes.mergulho.rumo(); _anda(r.x if absf(r.x) > 0.25 else 0.0, r.y if absf(r.y) > 0.25 else 0.0); if Game.missoes.mergulho.pede_arrancada(): _aperta("esquivar", 4)
+	if Game.missoes.mergulho: return
 	if Game.missoes.montado:
 		_anda(0); _segura("defender", false); if Game.missoes.pede_salto: _aperta("pular", 4)
 		if Game.missoes.pede_golpe: _aperta("atacar", 4)
 		if Game.missoes.pede_giro: _aperta("esquivar", 4)
+		if Game.missoes.pede != "": _aperta(Game.missoes.pede, 4)
 		return
+	if Game.missoes.pede != "" and Game.combate.vivos() == 0: _aperta(Game.missoes.pede, 4)
 	if Game.missoes.fareja and Game.invocacoes.impede("lobo") == "" and Game.invocacoes.ativa("lobo") == null and "lobo" in Game.dados.atalhos: _aperta("pagina_%d" % (Game.dados.atalhos.find("lobo") + 1)); return
 	if _de_noite(Game.jogador.global_position, false): return
 	if _convite(): return
@@ -397,6 +401,7 @@ func _segue(dt: float) -> void:
 	if Game.missoes.explorando and absf(x - p.x) < 0.8 and x < float(Game.missoes.roteiro.depois.porta): _anda(0, -1.0); return      # a laje fica no fundo: chega perto dela
 	if Game.missoes.sobe > 0.0: _escala(j, p); return
 	var d := x - p.x; var s := signf(d); var z0 := Game.missoes.alvo_z; _anda(s if absf(d) > 0.25 else 0.0, signf(z0 - p.z) if absf(z0 - p.z) > 0.35 else 0.0)
+	if not Game.nivel.rolos.is_empty() and absf(d) > 0.4 and not Game.nivel.rolo_deixa(p, s): _anda(0); _parado = 0.0; return
 	if not j.is_on_floor(): _parado = 0.0; return
 	if _quebra(j, p, s): return
 	_parado = _parado + dt if absf(j.velocity.x) < 0.6 and absf(d) > 0.4 else 0.0

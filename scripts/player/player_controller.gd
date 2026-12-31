@@ -19,7 +19,8 @@ var corpo := HeroBody.new()
 var arma := MindWeapon.new()
 var pincel := BrushStrike.new()                # o que ele tem antes da primeira arma
 var ag: Node3D:                                # com o que ele bate agora
-	get: return arma if arma.arma else pincel
+	get: return arco if arco and arco.ativo and arma.parada() else arma if arma.arma else pincel
+var arco: Node3D                               # o da página Arco Ilustrado (scripts/combat/ink_bow.gd), feito na primeira vez
 var retoque := Retouch.new()                   # segurar o livro: a tinta fecha as feridas
 var tinta: InkResource
 var estado := LIVRE
@@ -69,16 +70,21 @@ func _ready() -> void:
 	vida = Game.dados.vida_max
 	Game.jogador = self
 
+func o_arco() -> Node3D:
+	if arco == null: arco = load("res://scripts/combat/ink_bow.gd").new(); arco.dono = self; add_child(arco)
+	return arco
+
 func centro() -> Vector3: return global_position + Vector3(0, 0.85, 0)
 func livre() -> bool: return estado == LIVRE and not Game.cena and not Game.menu
 
 ## Põe o Sakray em um lugar, sem rastro do caminho.
 func aparece(p: Vector3, l := 1.0) -> void:
 	global_position = p; velocity = Vector3.ZERO; lado = l; _seguro = p; _yaw = deg_to_rad(PARADO) * l; corpo.rotation.y = _yaw
-	reset_physics_interpolation(); corpo.reinicia_molas(); arma.reinicia(); pincel.reinicia()
+	reset_physics_interpolation(); corpo.reinicia_molas(); arma.reinicia(); pincel.reinicia(); if arco: arco.reinicia()
 
 # ---------------------------------------------------------------- cenas
 func entra_em_cena() -> void:
+	if arco: arco.solta()
 	estado = CENA; Game.cena = true; arma.solta(); pincel.solta(); corpo.solta_gesto(); corpo.mix.alvo_corpo = 0.0
 
 func sai_da_cena() -> void:
@@ -195,7 +201,7 @@ func _guarda_lugar(dt: float) -> void:
 ## Caiu na tinta ou no abismo: volta ao último chão firme.
 func _resgata() -> void:
 	Sound.toca("mergulho"); Game.combate.fx.respingo(global_position + Vector3(0, 1.4, 0), Vector3.UP, 8.0, 26, InkFx.AZUL, 0.2, 0.9, 0.5)
-	vida = maxf(vida - 8.0, 1.0); inv = 1.6; _pisca = 1.2; velocity = Vector3.ZERO; global_position = _seguro + Vector3(0, 0.1, 0); corpo.reinicia_molas(); arma.reinicia(); feriu.emit(); Game.mudou.emit()
+	vida = maxf(vida - (0.0 if Game.nivel.rolo_em(global_position.x) else 8.0), 1.0); inv = 1.6; _pisca = 1.2; velocity = Vector3.ZERO; global_position = _seguro + Vector3(0, 0.1, 0); corpo.reinicia_molas(); arma.reinicia(); feriu.emit(); Game.mudou.emit()
 	Game.combate.fx.respingo(global_position + Vector3(0, 0.6, 0), Vector3.UP, 4.0, 20, InkFx.AZUL, 0.14)
 
 func _esquiva(quer: Vector2) -> void:
