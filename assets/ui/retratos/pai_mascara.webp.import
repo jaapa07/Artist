@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1y3nerd7honw"
-path="res://.godot/imported/pai.webp-11388ae3ad30e7edd64625aee059feda.ctex"
+uid="uid://ch0t8oh0joqn6"
+path="res://.godot/imported/pai_mascara.webp-7eea9128ccdd68076067ac934e5ea260.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/retratos/pai.webp"
-dest_files=["res://.godot/imported/pai.webp-11388ae3ad30e7edd64625aee059feda.ctex"]
+source_file="res://assets/ui/retratos/pai_mascara.webp"
+dest_files=["res://.godot/imported/pai_mascara.webp-7eea9128ccdd68076067ac934e5ea260.ctex"]
 
 [params]
 
