@@ -15,6 +15,8 @@ const NOVO := {
 	"livre": false,                                                                           # terminou o capítulo e está andando pelo que ficou para trás
 	"capitulo": 1, "tinteiros": [],                                                           # em que capítulo está (data/missoes) e as Primeiras Cores em que ele já sabe molhar o pincel
 	"emprestado": {},                                                                         # o que é só de quem jogou no lugar dele (a mãe do Sakray, no capítulo 16): páginas, arma, vida e tinta dela
+	"pesado": false,                                                                          # o golpe pesado, que o {bjorn} ensina no capítulo 21: segurar e soltar
+	"acordados": [],                                                                          # as cenas paradas que ele pôs para andar (capítulo 23), na ordem
 	"tempo": 0.0, "quedas": 0, "marcas": {},                                                  # o quanto de cada luta ele já venceu antes de cair
 }
 const OPCOES := "user://opcoes.json"
@@ -40,6 +42,7 @@ var do_zero := false                           # o menu pediu um jogo novo em ou
 var opcoes := {"musica": 0.8, "efeitos": 0.9, "visual": 0.0, "pincel": -1.0}      # visual: 0 automático, 1 leve, 2 equilibrado, 3 bonito; pincel: 1 suave, 0 firme, -1 conforme o aparelho
 var quem := "heroi"                            # quem o jogador comanda: o papel em data/elenco.json (chave "quem_joga" do capítulo)
 var _dele := {}                                # o que é do Sakray, guardado enquanto outra pessoa joga
+var sem_livro := false                         # o livro não está com ele (capítulo 20): sem páginas, sem retoque e sem o Portal das Luzes; quem manda é a chave "sem_livro" do começo da missão
 var molhado := 0.0                             # segundos que o pincel ainda fica molhado no Azul
 var folga := 0.0                               # parte do dano que não pega nele, depois de cair na mesma luta
 var _congela := 0.0
@@ -147,7 +150,7 @@ func larga() -> void:
 	jogador = null; nivel = null; cam = null; combate = null; invocacoes = null; missoes = null; hud = null; quem = "heroi"; _dele = {}; cena = false; menu = false; folga = 0.0; molhado = 0.0; toque_dir = Vector2.ZERO; _congela = 0.0; tempo = 1.0; Engine.time_scale = 1.0; get_tree().paused = false
 
 ## Tem a página. A lança não é página, é a arma dele: vale desde que nasceu.
-func tem(pagina: String) -> bool: return pagina in dados.paginas or pagina == "lanca" and dados.arma not in ["", "pincel"]
+func tem(pagina: String) -> bool: return pagina in dados.paginas and not sem_livro or pagina == "lanca" and dados.arma not in ["", "pincel"]
 
 ## O nível de uma página: 1 Esboço, 2 Tinta Viva, 3 Obra-prima.
 func grau(pagina: String) -> int: return clampi(int(dados.niveis.get(pagina, 1)), 1, 3)
@@ -169,7 +172,7 @@ func conhece(pagina: String) -> bool: return tem(pagina) or pagina in dados.enco
 
 ## A Tinta explica uma novidade na primeira vez em que ela acontece, sem parar o jogo.
 func ensina(o_que: String) -> void:
-	if o_que in dados.ensinos or cena or hud == null: return
+	if o_que in dados.ensinos or cena or hud == null or sem_livro: return                    # quem ensina é a Tinta, e ela mora no livro
 	dados.ensinos.append(o_que); hud.voz.fala("tinta", ajuste.ensina[o_que])
 
 ## Quanto de uma pessoa já voltou: 0 só a sombra, 1 a voz, 2 o rosto e o nome.

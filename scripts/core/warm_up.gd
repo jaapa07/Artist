@@ -8,7 +8,7 @@ const POR_QUADRO := 4                          # com a tela coberta; no menu é 
 const LOTES := ["mundo", "ink_outline", "chao", "recorte", "clarao_lote", "figura_lote"]      # os que o cenário desenha em lote, além dos que usam INSTANCE_CUSTOM
 const CAMADA := 1 << 19                       # só o que está sendo esquentado aparece, para cada quadro custar pouco
 ## Texturas que só entram em cena junto com um poder.
-const PINTURAS := ["res://assets/environments/veios.png", "res://assets/environments/folhas.png", "res://assets/weapons/objetos_cor.png", "res://assets/weapons/armas_cor.png", "res://assets/vfx/selo.png", "res://assets/vfx/letras.png"]
+const PINTURAS := ["res://assets/environments/veios.png", "res://assets/weapons/objetos_cor.png", "res://assets/weapons/armas_cor.png", "res://assets/vfx/selo.png", "res://assets/vfx/letras.png"]
 static var _guarda := {}                       # caminho ou chave -> recurso: enquanto alguém segura, o motor não joga fora o que preparou
 static var _prontos := {}                      # o que já foi desenhado: quem muda de capítulo só prepara o que falta
 ## Os passos de missão que têm um script só deles: sem isto ele é montado na hora em que o chefe entra.
@@ -17,8 +17,9 @@ const PASSOS := {"memoria": "story/memory", "chefe": "story/entrance", "captura"
 const DESDE := {"festa_bandeira": 4, "festa_lanterna": 4, "festa_vulto": 4, "festeiro": 2, "povo_festa": 4, "povo_mascara": 4, "mascara": 4, "lobo_traco": 2, "porta": 8, "sombra": 8, "tela_sombras": 8, "chuva_tinta": 8, "pai_mascara": 9}
 
 const MUNDO_2 := 10
+const MUNDO_3 := 19                            # daqui em diante só vem quem mora no reino do gelo e as páginas que estão na mão
 ## Em que capítulo ele ganha cada página do deserto.
-const PAGINAS_DO_DESERTO := {"escorpiao": 13, "arco": 14, "ancora": 14, "muralha": 15, "copia": 18}
+const PAGINAS_DO_DESERTO := {"escorpiao": 13, "arco": 14, "ancora": 14, "muralha": 15, "copia": 18, "raposa": 20, "sino": 21}
 ## O que o Deserto dos Papiros (capítulo 10) usa fora das pastas de sempre.
 const DO_DESERTO := ["res://assets/environments/deserto/areia.webp", "res://assets/environments/deserto/mao.webp", "res://assets/creatures/sedento_cor.png", "res://assets/creatures/sedento_chapeu.glb", "res://scripts/world/desert.gd", "res://scripts/world/awning.gd", "res://scripts/story/sand_marks.gd"]
 
@@ -26,6 +27,10 @@ static func shader(nome: String) -> Shader:
 	var a := SOMBREADORES + nome + ".gdshader"
 	if not _guarda.has(a): _guarda[a] = load(a)
 	return _guarda[a]
+
+## O jogador trocou de página no livro: o desenho dela vem já, com o jogo parado, e não no meio do golpe.
+static func pagina(p: String) -> void:
+	for f: String in ["%s.glb", "%s_cor.png"]: var a := "res://assets/creatures/" + f % p; if not _guarda.has(a) and ResourceLoader.exists(a): _guarda[a] = load(a)
 
 static func _nomes(pasta: String, fim: String) -> Array:
 	var l := {}
@@ -57,18 +62,22 @@ static func _dos_arquivos() -> void:
 ## Os nomes escritos nos capítulos até o n: páginas, bichos e pinturas que este jogador pode encontrar. Os arquivos dos seguintes podem nem ter chegado.
 static func _nomes_do_capitulo(n: int) -> Dictionary:
 	var l := {}; var r := RegEx.create_from_string("[a-z_0-9]+")
-	if n >= MUNDO_2: for p: String in BookScreen.ORDEM: if n >= int(PAGINAS_DO_DESERTO.get(p, 1)) or p in Game.dados.paginas: l[p] = true                          # do mundo 1 ele só traz as páginas do livro: os bichos e a gente de lá não vêm junto
-	for k in range(MUNDO_2 if n >= MUNDO_2 else 1, n + 1): for m in r.search_all(JSON.stringify(Chapters.le(k)) + JSON.stringify(Chapters.brindes(k))): l[m.get_string()] = true
+	if n >= MUNDO_3: for p: String in Game.dados.get("atalhos", []): l[p] = true
+	elif n >= MUNDO_2: for p: String in BookScreen.ORDEM: if n >= int(PAGINAS_DO_DESERTO.get(p, 1)) or p in Game.dados.paginas: l[p] = true                          # do mundo 1 ele só traz as páginas do livro: os bichos e a gente de lá não vêm junto
+	for k in range(MUNDO_3 if n >= MUNDO_3 else MUNDO_2 if n >= MUNDO_2 else 1, n + 1): for m in r.search_all(JSON.stringify(Chapters.le(k)) + JSON.stringify(Chapters.brindes(k))): l[m.get_string()] = true
+	for q: String in Chapters.le(n).get("nao_vem", []): l.erase(q)                              # palavras das falas ("a menina da bola") e bichos de outro capítulo que têm nome de pintura
 	return l
 
 ## Quem mora neste capítulo (e nos anteriores do mesmo lugar) e os fundos pintados do cenário. As pinturas deles são as maiores do jogo.
 static func _gente(n: int) -> Array:
 	var t := JSON.stringify(Chapters.le(n)) + JSON.stringify(Chapters.antes_no_lugar(n)) + JSON.stringify(Chapters.brindes(n)) + FileAccess.get_file_as_string("res://data/fases/%s.json" % Chapters.fase(n)); var usa := {}; var l: Array = []
 	for m in RegEx.create_from_string("[a-z_0-9]+").search_all(t): usa[m.get_string()] = true; usa[Cast.modelo(m.get_string())] = true
+	for q: String in Chapters.le(n).get("so_voz", []) + Chapters.le(n).get("nao_vem", []): usa.erase(q); usa.erase(Cast.modelo(q))      # quem só fala de longe: basta o retrato
+	if not usa.has("mascareiro"): usa.erase("cor")                                          # "cor" é passo de missão; a pintura do mascareiro tem o mesmo nome e pesa 9 MB
 	for p: String in ["moradores", "mascareiro", "festa"]:
 		for a: String in _nomes("res://assets/characters/%s/" % p, ".glb") + _nomes("res://assets/characters/%s/" % p, ".png") + _nomes("res://assets/characters/%s/" % p, ".webp"):
 			if usa.has(a.get_file().get_basename().trim_suffix("_cor").trim_suffix("_mapa").trim_suffix("_sombra")) or p == "festa" and (usa.has("festeiro") and "mascaras" in a or n >= 2 and a.ends_with(".glb") and "/festeir" in a) or p == "mascareiro" and n == 4 or p == "festa" and Chapters.fase(n) == "festa": l.append(a)
-	for a: String in _nomes("res://assets/environments/fundos/", ".webp"): if usa.has(a.get_file().get_basename()) or usa.has(a.get_file().get_basename().trim_prefix("bg_")): l.append(a)
+	for a: String in _nomes("res://assets/environments/fundos/", ".webp"): if usa.has(a.get_file().get_basename()) or n < MUNDO_3 and usa.has(a.get_file().get_basename().trim_prefix("bg_")): l.append(a)
 	return l
 
 static var _atual: WarmUp                      # quem está preparando agora
@@ -97,7 +106,7 @@ func _prepara(capitulo: int) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; position = Vector3(0, -600, 0); var t0 := Time.get_ticks_msec()
 	var v := SubViewport.new(); v.size = Vector2i(128, 128); v.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(v)      # uma telinha que ninguém vê, no mesmo mundo e sob o mesmo sol
 	var cam := Camera3D.new(); cam.cull_mask = CAMADA; v.add_child(cam); cam.global_position = position + Vector3(0, 0, 2.4)
-	var usa := _nomes_do_capitulo(capitulo); for p: String in ["lanca", "espada", "escudo", "escudo2", "defensor", "respingo", "ladrao", "coracao", "gota", "pena"]: usa[p] = true
+	var usa := _nomes_do_capitulo(capitulo); for p: String in ["lanca", "espada", "escudo", "respingo", "ladrao", "coracao", "gota", "pena"] + ([] if capitulo >= MUNDO_3 else ["escudo2", "defensor"]): usa[p] = true
 	var rubro := capitulo >= 7 and ResourceLoader.exists("res://assets/creatures/caligrafo.glb"); if rubro and capitulo < MUNDO_2: usa["caligrafo"] = true      # Skarde e a tinta vermelha
 	var l := {}; var cl := CanvasLayer.new(); v.add_child(cl)                     # chave -> o que fazer
 	for a: String in _nomes(SOMBREADORES, ".gdshader"):
@@ -110,11 +119,23 @@ func _prepara(capitulo: int) -> void:
 		l["res://assets/environments/deserto/areia.gdshader"] = _efeito.bind(cl, "res://assets/environments/deserto/areia.gdshader")
 		for a: String in DO_DESERTO: l[a] = (_pintura.bind(cl, a) if a.ends_with("webp") or a.ends_with("png") else _segura.bind(a))
 		l["pegadas"] = _pegadas; l["sedento em cena"] = _sedento
-	if Chapters.fase(capitulo) == "gelo":          # o reino do gelo (capítulo 19): neve, peças nevadas, fogueira, gente parada e a borda de geada
+	if Chapters.fase(capitulo) == "planicie":      # a planície (capítulo 22): o chão que vira papel, e quem o apaga
+		for a: String in ["neve_papel", "vazio"]: l["res://assets/environments/gelo/%s.gdshader" % a] = _efeito.bind(cl, "res://assets/environments/gelo/%s.gdshader" % a)
+		for a: String in ["world/paper_floor", "enemy_ai/beast_boss"]: l[a] = _segura.bind("res://scripts/%s.gd" % a)
+		usa["fera"] = true
+	if Chapters.fase(capitulo) in ["gelo", "telhados", "planicie"]:          # o reino do gelo (capítulo 19): neve, peças nevadas, fogueira, gente parada e a borda de geada
 		for a: String in ["neve", "mundo_neve", "casca"]: l["res://assets/environments/gelo/%s.gdshader" % a] = _efeito.bind(cl, "res://assets/environments/gelo/%s.gdshader" % a)
 		for a: String in ["res://assets/environments/gelo/borda.webp", "res://assets/environments/deserto/areia.webp"]: l[a] = _pintura.bind(cl, a)
 		for a: String in ["world/cold", "world/bonfire", "npc/frozen_person", "npc/white_fox", "story/sand_marks", "enemy_ai/icicle_enemy"]: l[a] = _segura.bind("res://scripts/%s.gd" % a)
 		usa["lobo"] = true; l["pegadas"] = _pegadas
+	if Chapters.fase(capitulo) == "cidade":        # a cidade dos momentos (capítulo 23): o inverno, a tela da Moldura, o som e a gente parada
+		for a: String in ["neve", "mundo_neve", "casca", "som", "tela"]: l["res://assets/environments/gelo/%s.gdshader" % a] = _efeito.bind(cl, "res://assets/environments/gelo/%s.gdshader" % a)
+		for a: String in ["res://assets/environments/gelo/borda.webp", "res://assets/environments/deserto/areia.webp"]: l[a] = _pintura.bind(cl, a)
+		for a: String in ["world/cold", "world/bonfire", "world/sound_ring", "npc/frozen_person", "story/moment_stage", "enemy_ai/icicle_enemy", "enemy_ai/frame_enemy"]: l[a] = _segura.bind("res://scripts/%s.gd" % a)
+	if Chapters.fase(capitulo) == "mosteiro":      # o mosteiro (capítulo 21): o mesmo inverno, o círculo do som, as paredes de gelo e os monges
+		for a: String in ["neve", "mundo_neve", "casca", "som"]: l["res://assets/environments/gelo/%s.gdshader" % a] = _efeito.bind(cl, "res://assets/environments/gelo/%s.gdshader" % a)
+		for a: String in ["res://assets/environments/gelo/borda.webp", "res://assets/environments/deserto/areia.webp"]: l[a] = _pintura.bind(cl, a)
+		for a: String in ["world/cold", "world/bonfire", "world/sound_ring", "world/ice_wall", "world/small_bell", "world/big_bell", "npc/frozen_person", "enemy_ai/icicle_enemy", "enemy_ai/monk_enemy"]: l[a] = _segura.bind("res://scripts/%s.gd" % a)
 	if capitulo == 9:                              # o Mestre das Máscaras, na luta e depois dela
 		var casa := "res://assets/characters/mestre/"
 		for a: String in _nomes(casa, ".gdshader"): l[a] = _efeito.bind(cl, a)
@@ -126,7 +147,7 @@ func _prepara(capitulo: int) -> void:
 		for n: String in ["ink_toon", "ink_outline", "mundo", "pagina", "ink_vivo", "ink_espirito", "respingo"] + (["chao", "festeiro", "povo_festa"] if usa.has("lume") else []): l["claro " + n] = _efeito.bind(cl, SOMBREADORES + n + ".gdshader", LampReach.CAMADA)
 	var i := 0; _dos_arquivos()
 	for m: Material in _simples(): l["simples%d" % i] = _simples_um.bind(m); i += 1
-	for k: String in InkWeapon.TIPOS: if k != "pincel" or Game.quem != "heroi": l["arma " + k] = _modelo.bind(InkWeapon.TIPOS[k].glb, InkWeapon.TIPOS[k].tex)
+	for k: String in InkWeapon.TIPOS: if (k != "pincel" or Game.quem != "heroi") and (k != "escudo2" or capitulo < MUNDO_3 or usa.has("defensor")): l["arma " + k] = _modelo.bind(InkWeapon.TIPOS[k].glb, InkWeapon.TIPOS[k].tex)
 	for a: String in _nomes("res://assets/creatures/", ".glb"): if usa.has(a.get_file().get_basename()): l[a] = _modelo.bind(a, a.replace(".glb", "_cor.png"))
 	for a: String in _nomes("res://assets/creatures/", "_sombra.glb"): if usa.has(a.get_file().trim_suffix("_sombra.glb")): l[a] = _segura.bind(a)
 	var novas: Array = PAGINAS_DO_DESERTO.keys().filter(func(p: String) -> bool: return usa.has(p) and (capitulo >= int(PAGINAS_DO_DESERTO[p]) or p in Game.dados.paginas))
@@ -134,7 +155,7 @@ func _prepara(capitulo: int) -> void:
 	for p: String in novas: l["pagina " + p] = _pagina_nova.bind(p)
 	if novas.has("muralha"): l["papel da muralha"] = _pintura.bind(cl, "res://assets/parchment/muralha_cor.png")
 	l["numeros"] = _numeros; if usa.has("lanterna"): for k: String in ["lanterna_mao", "lanterna_papel"]: l[k] = WorldKit.malha.bind(k)
-	for a: String in PINTURAS + _nomes("res://assets/ui/", ".png") + _nomes("res://assets/ui/", ".webp") + _nomes("res://assets/ui/icones/", ".png") + _nomes("res://assets/ui/tracos/", ".png"): l[a] = _pintura.bind(cl, a)
+	for a: String in PINTURAS + [WorldLevel.folhas()] + _nomes("res://assets/ui/", ".png") + _nomes("res://assets/ui/", ".webp").filter(func(a: String) -> bool: return "/logo_" not in a) + _nomes("res://assets/ui/icones/", ".png") + _nomes("res://assets/ui/tracos/", ".png"): l[a] = _pintura.bind(cl, a)
 	for a: String in _nomes("res://assets/ui/retratos/", ".webp") + _nomes("res://assets/ui/veios/", ".png"):
 		var n := a.get_file().get_basename(); if int(DESDE.get(n, 1)) > capitulo: continue
 		if usa.has(n) or usa.has(n.get_slice("_", 0)) and capitulo > 1 or n.begins_with("heroi") or n.get_slice("_", 0) == Game.quem: l[a] = _pintura.bind(cl, a)

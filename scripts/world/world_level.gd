@@ -22,6 +22,7 @@ var festa: FestLights                 # os cordões de lanternas do capítulo 4 
 var pista: ForestRun                   # a corrida do capítulo 6: chão entre um lugar e outro
 var feitos: Array[MapWork] = []        # o que nasceu do mapa (capítulo 5): também é chão
 var gelo: Cold                         # o frio, a neve e a gente parada (mundo 3: scripts/world/cold.gd)
+var papel: PaperFloor                          # o chão que vira papel e some (capítulo 22: scripts/world/paper_floor.gd)
 var deserto: Node3D                    # sol que seca a tinta, sombras e toldos (só no Deserto dos Papiros: scripts/world/desert.gd)
 var sol: DirectionalLight3D
 var hora := 0.0                       # 0 = dia, 1 = noite
@@ -41,6 +42,9 @@ var _ar := {}
 var _passa := 1.0
 var tem_fundo := true
 
+## Mato, moitas e respingos de tinta. No reino do gelo não há mato: vem a mesma folha com metade do lado (5 MB em vez de 21).
+static var _sem_mato := false                  # "sem_mato" no arquivo da fase
+static func folhas() -> String: return "res://assets/environments/folhas_gelo.png" if _sem_mato else "res://assets/environments/folhas.png"
 static func shader(nome: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = WarmUp.shader(nome)
@@ -48,7 +52,7 @@ static func shader(nome: String) -> ShaderMaterial:
 
 func monta(nome: String) -> void:
 	dados = JSON.parse_string(FileAccess.get_file_as_string("res://data/fases/%s.json" % nome))
-	limites = Vector2(dados.limites[0], dados.limites[1])
+	limites = Vector2(dados.limites[0], dados.limites[1]); _sem_mato = dados.get("sem_mato", false)
 	for p in dados.perfil: _perfil.append(Vector2(p[0], p[1]))
 	_buracos = dados.buracos
 	for k in dados.marcos: marcos[k] = Vector3(dados.marcos[k][0], dados.marcos[k][1], dados.marcos[k][2])
@@ -73,6 +77,7 @@ func monta(nome: String) -> void:
 	ShadowKit.cenario(self)
 	if dados.has("deserto"): deserto = load("res://scripts/world/desert.gd").new(); add_child(deserto); deserto.monta(self, dados.deserto)
 	if dados.has("gelo"): gelo = Cold.new(); add_child(gelo); gelo.monta(self, dados.gelo)
+	if dados.has("papel"): papel = PaperFloor.new(); add_child(papel); papel.monta(self, dados.papel)
 
 func altura(x: float) -> float:
 	for i in range(feitos.size() - 1, -1, -1): if x >= feitos[i].de and x <= feitos[i].ate: return feitos[i].em(x)
@@ -216,7 +221,7 @@ func _halos(lista: Array) -> ShaderMaterial:
 
 func _folhas() -> void:
 	_mat_folhas = shader("folhas")
-	_mat_folhas.set_shader_parameter("folhas", load("res://assets/environments/folhas.png"))
+	_mat_folhas.set_shader_parameter("folhas", load(folhas()))
 	var r := PackedColorArray()
 	for h in RAMPAS: r.append(Color(h))
 	_mat_folhas.set_shader_parameter("rampas", r)

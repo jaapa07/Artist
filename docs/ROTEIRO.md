@@ -227,7 +227,7 @@ Cada Primeira Cor é um tinteiro. Molhar o pincel nela antes de chamar uma pági
 ## Mundo 5: Arquipélago dos Mundos Flutuantes
 
 - **Lugares:** as ilhas das carpas de pano, a ilha-oficina, a ilha do festival, a ilha-tartaruga, o ninho, o céu de tempestade, o castelo que se dobra, o topo do mundo.
-- **Servo da Sombra:** o **Rei do Origami**, que dobrou o próprio corpo.
+- **Servo da Sombra:** **O Coordenador** (ideia do autor), que traz de volta à vida os quatro chefes principais dos mundos 1 a 4. O **Rei do Origami**, que dobrou o próprio corpo, passa a ser o chefe do capítulo 43 e a última peça dele.
 - **Rostos que voltam:** Astrid e Brigid; no fim, o povo das ilhas.
 - **Primeira cor:** o **Branco Primeiro**, o papel antes do primeiro traço.
 - **O que a Sombra mostra:** o rosto.
@@ -247,11 +247,21 @@ Cada Primeira Cor é um tinteiro. Molhar o pincel nela antes de chamar uma pági
 
 **42. A Águia de Mil Cartas.** Um pássaro feito das cartas que as pessoas escreveram para quem já se foi. Guarda o rosto de Brigid. Uma das cartas é do Sakray de dez anos. *Novo:* vencer o chefe soltando e lendo carta por carta. *Ganha:* Águia Espectral.
 
-**43. O Rei do Origami.** O castelo dele se dobra: salas viram paredes, escadas, garras. No centro está quem dobrou 999 grous por alguém que estava doente. Faltou um. *Novo:* dobrar o cenário com o pincel, contra um chefe que faz do próprio corpo uma arma; o último golpe é dobrar o milésimo grou. *Ganha:* Mil Grous.
+**43. O Rei do Origami.** O castelo dele se dobra: salas viram paredes, escadas, garras. No centro está quem dobrou 999 grous por alguém que estava doente. Faltou um. *Novo:* dobrar o cenário com o pincel, contra um chefe que faz do próprio corpo uma arma; o último golpe é dobrar o milésimo grou. Quando ele cai, aparece um fio preso nas costas dele, e o fio sobe até as nuvens. *Ganha:* Mil Grous.
 
-**44. O Branco Primeiro.** No papel ainda sem traço aparece o rosto do Apagador, e aparece uma mulher pintando uma criança. *Novo:* o jogador refaz essa lembrança com a mão e dá o último traço de Sakray. *Ganha:* Branco Primeiro.
+**44. Os quatro fios.** No topo do mundo espera quem organizou tudo: **O Coordenador** escolheu cada servo, deu a cada um o seu mundo e nunca sujou a mão de tinta. Ele não desenha: move os outros por fios. Com um gesto, traz de volta à vida os chefes principais dos mundos 1 a 4. *Novo:* quatro chefes em seguida, cada um com um golpe que não tinha. *Ganha:* quatro poderes emprestados.
+  - **Um por vez (regra do autor).** Na ordem dos mundos, controlados por ele: Mestre das Máscaras, O Copiador, O Escultor, Cantora do Fundo. O jogador derrota um, e só então vem o próximo. Nunca dois juntos.
+  - **Controlados.** Há fios nas costas de cada um, que sobem até os dedos do Coordenador, lá no alto. Os golpes são os que o jogador já conhece, mais um novo que ele puxa. Derrotado o chefe, o pincel corta os fios, ele lembra de Sakray e **passa para o lado dele**.
+  - **Entre uma luta e outra:** um respiro curto, com vida e tinta de volta e o ponto de retorno salvo. Quem cai recomeça no chefe em que estava.
+  - **Cada um dá um poder (regra do autor).** Valem só no mundo 5 e vão somando: Mestre das Máscaras, a máscara da fúria (golpes mais fortes); O Copiador, um segundo Sakray que repete os golpes; O Escultor, o tempo que para por um instante; Cantora do Fundo, um canto que devolve vida e tinta. Cada luta é mais dura que a anterior.
+  - **O fim.** O quarto fio é cortado. Lá em cima, o Coordenador aplaude devagar e desce.
 
-**45. A porta.** O Apagador vem buscar as cores. Um por um, os amigos ficam na porta para dar tempo a Sakray, como os pais ficaram. Ele não corre, e perde assim mesmo. *Novo:* uma luta que não se vence, em que cada segundo de pé salva mais gente.
+**45. O Coordenador.** O capítulo inteiro é dele. É o **penúltimo chefe do jogo e o mais forte até aqui** (regra do autor): só o Apagador é mais difícil. Os quatro poderes são o que torna a luta possível, não o que a torna fácil. *Novo:* um chefe que aprende a tirar do jogador o que ele ganhou. *Ganha:* Branco Primeiro.
+  - **Parte 1, a plateia.** Ele luta de longe, com fios que cortam o palco e pedaços do cenário que obedecem a ele. Os poderes carregam devagar: usar na hora errada é ficar sem.
+  - **Parte 2, os fios em todos.** Prende os amigos e, por um tempo, o próprio Sakray: o controle puxa para o lado, e o jogador pinta por cima do fio para se soltar. Aqui ele toma os poderes de volta, um por um; cada um se recupera cortando o fio certo.
+  - **Parte 3, sem ninguém para mandar.** Pela primeira vez ele luta com as próprias mãos, rápido e de perto, e os golpes se encadeiam. O golpe final é dos quatro junto com Sakray.
+  - **Justo.** Todo golpe avisa, cada parte vencida fica salva, e perder ensina: a Tinta comenta o que derrubou o jogador.
+  - **A porta.** No papel ainda sem traço aparece o **rosto do Apagador**, e uma mulher pintando uma criança; o jogador refaz essa lembrança com a mão e dá o último traço de Sakray. Então o Apagador vem buscar as cores. É uma cena curta, não outro chefe: os quatro seguram a porta, e cada poder se apaga quando o dono fica para trás; depois os amigos, um por um, como os pais ficaram. Sakray não corre, e perde as cores assim mesmo.
 
 > **Sakray:** "Eu sou um desenho?"
 > **A Tinta:** "Desenho bom é o que protege alguém. Você sabe quem disse isso."
@@ -271,17 +281,17 @@ Cada Primeira Cor é um tinteiro. Molhar o pincel nela antes de chamar uma pági
 
 **47. A cor dele.** A vila está apagada de novo, no lugar em que o jogo começou. O primeiro traço colorido não sai de nenhum artefato: sai de Sakray. *Novo:* refazer o capítulo 1 com tudo o que o jogador aprendeu.
 
-**48. Os sonhos sem dor.** O Apagador deu a cada amigo um sonho perfeito. No de Dylan não há tempestade; no de Sigrid não há ninguém para enfrentar. Freya engana o próprio sonho, e Bjorn, que quase não fala, acorda gritando o nome de todos. *Novo:* acordar alguém usando o que o jogador viveu com ele, e controlar os amigos na luta.
+**48. Os sonhos sem dor.** O Apagador deu a cada amigo um sonho perfeito. No de Dylan não há tempestade; no de Sigrid não há ninguém para enfrentar. Freya engana o próprio sonho, e Bjorn, que quase não fala, acorda gritando o nome de todos. *Novo:* acordar alguém usando o que o jogador viveu com ele, e controlar os amigos na luta. **Ajuda do Mestre das Máscaras:** ele conhece sorriso falso; arranca a máscara do sonho, e a fúria volta por uma luta.
 
 **49. O céu preso.** Morgana guardou o que Sakray entregou a ela no abismo, e Gunnar encontra pelo cheiro: o jogador joga o momento que tinha sumido do diário. Astrid solta as ilhas, e Brigid aponta para o castelo branco o maior canhão que já existiu. *Novo:* uma ilha inteira vira projétil, com todos em cima.
 
-**50. A estrada dos rascunhos.** Os desenhos que falharam, todos da mesma menina, juntos em uma criatura que só quer ser terminada. *Novo:* chefe que se vence completando os traços que faltam.
+**50. A estrada dos rascunhos.** Os desenhos que falharam, todos da mesma menina, juntos em uma criatura que só quer ser terminada. *Novo:* chefe que se vence completando os traços que faltam. **Ajuda do Copiador:** o segundo Sakray segura a criatura enquanto o jogador termina o desenho.
 
-**51. A marcha das páginas.** Chegam os povos dos cinco mundos, as criaturas do livro e os cinco artistas que serviam à Sombra. Do outro lado, a Mão Branca. *Novo:* controlar o Defensor gigante.
+**51. A marcha das páginas.** Chegam os povos dos cinco mundos, as criaturas do livro e os cinco artistas que serviam à Sombra. Do outro lado, a Mão Branca. *Novo:* controlar o Defensor gigante. **Ajuda do Escultor:** quando a Mão Branca vai fechar sobre todos, o tempo para.
 
 **52. A noite da porta.** O jogador é o Apagador, sete anos antes, andando até a casa azul. Dá para ir devagar. Não dá para parar. *Novo:* o prólogo visto pelo outro lado.
 
-**53. O Apagador.** Primeiro a sombra, depois o mestre, por fim a borracha, que apaga o próprio jogo: a barra de vida, os botões, as páginas. *Novo:* lutar com o que sobrou na tela, enquanto cada amigo desenha de volta um pedaço dela.
+**53. O Apagador.** Primeiro a sombra, depois o mestre, por fim a borracha, que apaga o próprio jogo: a barra de vida, os botões, as páginas. *Novo:* lutar com o que sobrou na tela, enquanto cada amigo desenha de volta um pedaço dela. **Ajuda da Cantora do Fundo:** sem barra de vida na tela, é o canto que diz quanto falta e devolve a vida. No último golpe os quatro voltam juntos, uma vez só.
 
 **54. Liv.** A Tinta diz o nome dela, e ele escuta pela primeira vez. "Eu não sou quem o senhor perdeu. Eu sou quem chegou." O rosto dele é o último a voltar.
 
@@ -301,7 +311,7 @@ Cada Primeira Cor é um tinteiro. Molhar o pincel nela antes de chamar uma pági
 | 2 | Escorpião de Nanquim, Capitão Enterrado | O Copiador |
 | 3 | Fera Sem Rosto, o Reflexo | Escultor |
 | 4 | Serpente de Tinta, Polvo de Nanquim | Cantora do Fundo |
-| 5 | Ilha-tartaruga, Águia de Mil Cartas | Rei do Origami |
+| 5 | Ilha-tartaruga, Águia de Mil Cartas, Rei do Origami | O Coordenador, com os servos dos mundos 1 a 4 |
 | 6 | Os Rascunhos, a Mão Branca | o Apagador |
 
 ## As missões extras

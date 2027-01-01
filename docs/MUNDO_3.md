@@ -41,6 +41,16 @@ Plano dos capítulos 19 a 27. A base é `docs/ROTEIRO.md`; aqui está o que se f
 - **Monge de Gelo** (21): pesado, só cai com golpe carregado ou com som.
 - **Moldura** (23): um quadro que anda e prende o último golpe do jogador numa pintura; quebrar a pintura devolve o golpe.
 
+## O que o 22 deixou pronto
+- **Chão de papel** (`scripts/world/paper_floor.gd`): qualquer fase liga com `"papel"` no arquivo. O chão some folha por folha e o jogador redesenha.
+- **A Fera** (`scripts/enemy_ai/beast_boss.gd`): a luta, e também como atriz em cenas: `BeastBoss.atriz(...)`. Com rosto desenhado, pode voltar como amiga.
+- **Planície** (`tools/arte/planicie.py` e `nivel_planicie.py`): trenó, casinha, quadro de retratos, boneco de cara lisa.
+
+## O que o 20 deixou pronto
+- **`sem_livro`**: qualquer missão pode tirar o livro. **`disguise_hunt`**: procurar o que não é coisa, com pistas de neve, pegada, rabo, tremor e frio.
+- **Página da Raposa** (`data/summons/raposa.tres`, `scripts/summoning/fox_summon.gd`).
+- **Telhados** (`tools/arte/telhados.py` e `nivel_telhados.py`), chaminé, boneco de neve, toca de pano.
+
 ## Chefes
 - **Fera Sem Rosto** (22): lobo branco enorme, pelo branco e roxo, cabeça lisa de papel com a borda serrilhada (aprovado). Onde passa a pata, o cenário vira papel. O jogador redesenha o chão; ela hesita toda vez que vê alguém desenhando.
 - **O Reflexo** (25): ver abaixo.
@@ -58,16 +68,19 @@ Plano dos capítulos 19 a 27. A base é `docs/ROTEIRO.md`; aqui está o que se f
 ## Peso e reaproveitamento
 Kits da vila, do navio e do mar com **neve por sombreador** (`mundo_neve.gdshader`): nenhuma textura nova. Peças novas: ondas paradas, barcos presos, gente no gelo, farol. Chão próprio (`gelo/neve.gdshader`). Alvo por capítulo: até 220 MB de textura.
 
+**Medido** (`tools/testes/texturas.gd`, `--toque`, na missão 4 do capítulo 19): de 393 para 263 MB na placa, e de 323 para 202 MB em arquivos. No mesmo aparelho de teste o capítulo 16 dá 365 e o 4 dá 348. Saiu o que só era carregado por engano ou por costume: inimigos e chefes do mundo 2, páginas fora da mão, a pintura do Mascareiro (o passo "cor" tem o nome do arquivo dela), o mato (`folhas_gelo.png`, metade do lado), fundos de outros capítulos, logotipos do menu. As maiores que ficaram: Sakray 24 MB, casas e peças pintadas 37, moradores 18, luta (`ui/lote`) 7,6, Sincelo 6,7, selo 5,3, armas 5,3, mato 5,3, lobo e onça 5,3 cada.
+- Fase sem mato: `"sem_mato": true`. Quem só fala de longe: `"so_voz": [...]` no arquivo da missão.
+
 ## Modelos prontos
 | Quem | Arquivo | Triângulos | Movimentos | Gerador |
 |---|---|---|---|---|
 | Freya | `assets/characters/moradores/freya.glb` | 11.876 | 18 | `tools/arte/mundo3.py` |
 | Sincelo | `assets/creatures/sincelo.glb` (a casca de gelo é uma peça à parte) | 10.630 | 11 | `tools/arte/mundo3.py` |
-| Fera Sem Rosto | `assets/creatures/fera.glb`, 3 m de altura | 12.307 | 12: parado, anda, corre, investida, patada, bote, avisa, uiva, hesita, dano, cai, caido | `tools/arte/mundo3_fera.py` |
+| Bjorn | `assets/characters/moradores/bjorn.glb`, 2 m | 14.610 | 25: os de morador, espera, reverencia, nao_falo, segura, segurando, solta, sino, martela, varre | `tools/arte/mundo3.py` |
+| Monge de Gelo | `assets/creatures/monge.glb`, 2,35 m (a casca é peça à parte) | 10.223 | 9: parado, anda, palma, pisa, dano, quebra, levanta, nasce, morre | `tools/arte/mundo3.py` |
+| Fera Sem Rosto | `assets/creatures/fera.glb`, 3 m de altura | 16.715 | 12: parado, anda, corre, investida, patada, bote, avisa, uiva, hesita, dano, cai, caido | `tools/arte/mundo3_fera.py` |
 
-A Fera só tem corpo e movimentos: a luta dela é do capítulo 22. Falta polir: quando ela abaixa muito o pescoço (corrida e investida), a juba abre uma fresta escura na nuca.
-
-**Situação:** o capítulo 19 está inteiro e escondido do link (`"rascunho": true`). Os capítulos 20 a 27 ainda não começaram. Bjorn e o Escultor esperam a aprovação do desenho.
+**Situação:** os capítulos 19 a 23 estão inteiros e escondidos do link (`"rascunho": true`). O 24 está em andamento; os capítulos 25 a 27 ainda não começaram. O Escultor espera a aprovação do desenho.
 
 ## Para o autor rever
 Escolhas feitas para não parar. Todas são fáceis de trocar: nomes em `data/elenco.json`, falas no gerador do capítulo, desenhos guardados.
@@ -81,7 +94,26 @@ Escolhas feitas para não parar. Todas são fáceis de trocar: nomes em `data/el
 | **Freya** | **APROVADA pelo autor: opção 1** (branco, faixa vermelha, saia azul, muitas caudas) | desenhos 2 e 3 guardados |
 | **Fera Sem Rosto** | **APROVADA pelo autor: opção 1** (lobo branco, pelo branco e roxo, cabeça lisa de papel com borda serrilhada) | urso sem rosto |
 | Sincelo, desenho | guerreiro de chapéu largo (opção 1), com capa de palha no modelo 3D em vez da armadura do desenho | duende de pingentes, menor e mais engraçado |
-| Bjorn | falta escolher; recomendado o de cabelo comprido preso e barba curta, com o colar e as manoplas por cima | monge careca com o colar de contas; rapaz magro de camisa branca |
+| Bjorn | opção 1: cabelo comprido preso e barba curta, com o colar de contas e as manoplas por cima | monge careca com o colar de contas; rapaz magro de camisa branca |
+| Monge de Gelo, desenho | capuz sem rosto, robe claro, punhos e ombros de gelo | barba de gelo; armadura cinza |
 | O Escultor | falta escolher; recomendado o homem de prata, calmo e triste | metade gelo, de preto |
+| Fim do 20 | ela devolve o livro e deixa meia página, que Sakray termina | ela só devolve o livro, e a página vem do rosto, no 22 |
+| Nome da Freya no 20 | continua "???" até o rosto voltar, no 22 | ela diz o nome na toca |
 | Fundo do 19 | montanhas, sol baixo e castelo longe | mais frio e sem sol; montanha refletida |
 | O frio | gasta a vida até 25% e para | nunca gasta a vida, só deixa lento |
+| A última palavra do Bjorn (21) | "Cheguei!", gritada de alegria na volta de uma viagem | um grito de aviso, que chegou tarde |
+| Bjorn fala? (21) | não fala; o sino é a voz dele, e ele fica no mosteiro | ele diz uma palavra só no fim do capítulo |
+| Os outros monges (21) | onze, parados sorrindo atrás do gelo, para acordar depois | a avalanche levou todos, e sobraram as tigelas |
+| Segurar o ataque (21 em diante) | o voo guiado continua, e cheio vira golpe pesado ao soltar | o golpe pesado toma o lugar do voo guiado |
+| Errar a hora na avalanche (21) | Bjorn segura a neve com as mãos e a luta segue | perde vida e repete a onda |
+| Fim da luta com a Fera (22) | sem último golpe: ele desenha um rosto nela, e ela fica com ele | ela some quando o rosto da Freya sai |
+| Nome da loba (22) | Floco, dado pelas crianças ("Ela era pequena") | continua sem nome |
+| A Fera dá página? (22) | não: dá o rosto da Freya e uma amiga | vira página do livro |
+| Perder para a Fera (22) | recomeça na fase da luta em que estava | recomeça do começo |
+| Atravessar o branco (22) | o sino abre o ar, o vento empurra de volta, e ninguém perde | o vento tira vida |
+| Onde a Freya reencontra o grupo (22) | esperando na beira da planície | já sai do mosteiro com eles |
+| Quem acorda no 23 | três, na ordem que o jogador quiser; quem acorda antes ajuda antes nas lutas | só uma pessoa acorda, e as outras ficam para o 27 |
+| O neto da avó (23) | é uma estátua de gelo feita pelo Escultor; ela sempre soube | ela não sabe, e descobre só no 27 |
+| O que Sakray muda na cena da avó (23) | nada nos dois: pinta uma lanterna ao lado | não muda nada e vai embora |
+| A dança (23) | dá uma volta inteira e para com três batidas de cinzel | a roda acorda de vez, e a cidade para só no 27 |
+| Quem entrega o recibo (23) | a menina da bola de neve, a pedido da avó | o papel está preso no pé de uma estátua |

@@ -10,7 +10,7 @@ from malha import curva, ruido, uni
 from paginas import PG, RAIZ, letra, pagina, traco
 import tracos as T
 sys.path.insert(0, os.path.join(RAIZ, 'tools', 'ui')); import veios as V
-NOVAS = ['escorpiao', 'arco', 'ancora', 'muralha', 'copia']
+NOVAS = ['escorpiao', 'arco', 'ancora', 'muralha', 'copia', 'raposa', 'sino']                 # a raposa e o sino são do mundo 3 (capítulos 20 e 21)
 A = lambda *v: np.array(v, float)
 AZUL = dict(fundo=(7, 6, 36), tom=(30, 30, 128), aresta=(24, 66, 196), beira=(44, 156, 255), luz=(150, 246, 255)); ROXO = dict(fundo=(20, 6, 44), tom=(84, 30, 140), aresta=(130, 70, 220), beira=(170, 100, 255), luz=(232, 206, 255)); OURO = dict(fundo=(52, 26, 6), tom=(120, 70, 14), aresta=(220, 150, 40), beira=(255, 196, 70), luz=(255, 244, 196))
 PAPIRO = dict(fundo=(196, 156, 92), tom=(46, 48, 44), aresta=(150, 108, 54), beira=(255, 236, 184), luz=(255, 250, 226))
@@ -125,6 +125,43 @@ def copia():
     for x, y, r_ in ((1010, 250, 40), (930, 960, 28), (640, 1090, 22), (1090, 760, 20)): s.aceso(m(pol([(x, y - r_ * 1.6), (x + r_ * .42, y - r_ * .42), (x + r_ * 1.6, y), (x + r_ * .42, y + r_ * .42), (x, y + r_ * 1.6), (x - r_ * .42, y + r_ * .42), (x - r_ * 1.6, y), (x - r_ * .42, y - r_ * .42)])), OURO, 10)
     pingos(s, [(160, 250, 13), (90, 760, 12), (260, 1090, 12), (520, 90, 12)]); pingos(s, [(1080, 430, 14), (900, 90, 11), (1000, 1080, 12)], ROXO); return s.fim(440)
 
+def raposa():
+    """A raposa sentada, de lado, com as nove caudas abertas em leque; três delas já são outra coisa (roxa)."""
+    s = Tela(1500, 1360); m = s.mascara; o = A(640, 1130)
+    for i in (0, 8, 1, 7, 2, 6, 3, 5, 4):                                                       # as de trás primeiro: compridas, finas na raiz, gordas na ponta
+        g = np.radians(176 + 13.2 * i); k = (.80, .90, .96, 1.02, 1.06, 1.04, 1.0, .94, .86)[i]; cor = ROXO if i in (1, 4, 7) else AZUL; d = A(np.cos(g), np.sin(g)); n = A(-d[1], d[0]); c = -1 if i < 5 else -.6
+        q = curva(np.stack([o + d * 60, o + d * 230 * k - n * 60 * c, o + d * 420 * k - n * 20 * c, o + d * 560 * k + n * 60 * c, o + d * 655 * k + n * 66 * c]), 90); t_ = uni(np.gradient(q, axis=0)); nn = np.stack([-t_[:, 1], t_[:, 0]], 1); u = np.linspace(0, 1, 90); w = (24 + 74 * np.sin(np.pi * np.clip(u, 0, 1)**1.9)**.9) * np.clip((1 - u) / .10, 0, 1)**.6 * .78
+        s.peca(m(pol(np.vstack([q + nn * w[:, None], (q - nn * w[:, None])[::-1]]))), cor, passo=60, veio=.4); s.aceso(m(pol(gomo([q[66] + nn[66] * 20, q[76] + nn[76] * 15, q[86]], 20))), cor, 14, .9)
+    f = lambda *P: pol(curva(A(*P), 120))
+    s.peca(m(f((760, 800), (700, 900), (560, 1000), (520, 1140), (560, 1260), (700, 1290), (860, 1280), (930, 1280), (985, 1285), (975, 1180), (965, 1060), (985, 920), (960, 800), (900, 720), (820, 720), (760, 800))), passo=66, veio=.55)      # corpo sentado, peito alto
+    s.peca(m(f((560, 1180), (600, 1060), (720, 1030), (800, 1110), (790, 1220), (850, 1270), (800, 1300), (640, 1300), (560, 1180))), passo=54, veio=.5); s.peca(m(pol(cano([(930, 980), (945, 1120), (935, 1250), (1000, 1290)], 92, 48))), passo=44, veio=.35)       # coxa e pata da frente
+    for x, y, e in ((846, 560, .92), (948, 548, 1.)): s.peca(m(f((x - 58 * e, y + 90), (x - 62 * e, y - 30), (x - 34 * e, y - 150 * e), (x - 12 * e, y - 205 * e), (x + 26 * e, y - 120 * e), (x + 58 * e, y - 10), (x + 56 * e, y + 90))), passo=42, veio=.3)
+    s.peca(m(f((790, 690), (800, 590), (880, 545), (980, 560), (1050, 640), (1130, 700), (1186, 742), (1176, 768), (1080, 780), (1010, 800), (930, 850), (850, 830), (800, 770), (790, 690))), passo=52, veio=.45)          # cabeça e focinho fino
+    s.peca(m(ovo(1184, 748, 21, 17, 20)), passo=30, veio=0); s.aceso(m(pol(gomo([(966, 690), (1010, 662), (1068, 690)], 30, gordo=.6))), halo=16); s.aceso(m(pol(gomo([(1030, 782), (1090, 768), (1150, 764)], 8))), halo=7, k=.6)
+    s.aceso(m(pol(gomo([(850, 700), (890, 726), (884, 790)], 16)), pol(gomo([(896, 664), (930, 690), (926, 746)], 13))), ROXO, 9)                                              # as marcas do rosto que falta
+    for x, y, r_ in ((1260, 420, 36), (1350, 560, 22), (1160, 320, 22)): s.aceso(m(pol([(x, y - r_ * 1.6), (x + r_ * .42, y - r_ * .42), (x + r_ * 1.6, y), (x + r_ * .42, y + r_ * .42), (x, y + r_ * 1.6), (x - r_ * .42, y + r_ * .42), (x - r_ * 1.6, y), (x - r_ * .42, y - r_ * .42)])), OURO, 10)
+    pingos(s, [(1130, 960, 13), (1210, 1080, 10), (1110, 1200, 12), (1320, 880, 11)]); return s.fim(440)
+
+
+def sino():
+    """O sino de bronze do mosteiro: pendurado, com a tora encostada e três arcos de som saindo dele."""
+    s = Tela(1400, 1400); m = s.mascara; cx = 760; f = lambda *P: pol(curva(A(*P), 140))
+    for k, r_ in enumerate((560, 470, 380)):                                                    # o som, à esquerda e à direita
+        for l in (-1, 1):
+            a = np.radians(np.linspace(-34 + 4 * k, 34 - 4 * k, 40)); P = [(cx + l * r_ * 1.06 * np.cos(v), 730 + r_ * np.sin(v)) for v in a]; s.aceso(m(pol(gomo(P, 15 - 3 * k, ini=.3, fim=.3))), (AZUL, AZUL, OURO)[k], 13, .85)
+    s.peca(m(lambda d: d.rounded_rectangle([cx - 430, 70, cx + 430, 150], 26, fill=255)), passo=90, veio=.5, treme=.06)                                                          # a trave
+    s.peca(m(lambda d: d.line([(cx - 60, 330), (cx - 74, 250), (cx, 176), (cx + 74, 250), (cx + 60, 330)], fill=255, width=44, joint='curve')), OURO, passo=40, veio=.3)           # a alça
+    s.peca(m(f((cx - 70, 316), (cx - 190, 336), (cx - 244, 420), (cx - 262, 620), (cx - 282, 860), (cx - 306, 1020), (cx - 356, 1120), (cx - 340, 1168), (cx, 1186), (cx + 340, 1168), (cx + 356, 1120), (cx + 306, 1020), (cx + 282, 860), (cx + 262, 620), (cx + 244, 420), (cx + 190, 336), (cx + 70, 316), (cx - 70, 316))), passo=74, veio=.5)
+    for y, w, g in ((470, 250, 17), (850, 282, 17), (1066, 322, 20)): s.aceso(m(pol(gomo([(cx - w, y), (cx, y + 20), (cx + w, y)], g, ini=.7, fim=.7))), OURO, 10, .9)
+    for l in (-1, 1):
+        s.aceso(m(pol(gomo([(cx + l * 78, 494), (cx + l * 84, 660), (cx + l * 92, 846)], 12, ini=.7, fim=.7))), OURO, 9, .8)
+        for i in range(2):
+            for j in range(3): x, y = cx + l * (136 + 66 * i), 540 + 62 * j; s.aceso(m(eli(x, y, 15)), AZUL, 9, .9)
+    s.aceso(m(eli(cx, 950, 62)) * (1 - m(eli(cx, 950, 46))), halo=12); s.aceso(m(pol(gomo([(cx, 912), (cx - 26, 950), (cx, 986), (cx + 26, 950), (cx, 916)], 13, gordo=.3, ini=.6, fim=.6))), halo=10)        # onde a tora bate
+    s.peca(m(pol(cano([(60, 968), (250, 960), (424, 952)], 46, 52))), ROXO, passo=70, veio=.5, treme=.08); s.peca(m(lambda d: d.rounded_rectangle([372, 892, 430, 1012], 14, fill=255)), OURO, passo=34, veio=.3)   # a tora
+    for x in (130, 300): s.peca(m(pol(cano([(x, 920), (x + 26, 560), (x + 40, 150)], 9, 8))), OURO, passo=60, veio=0, treme=.04)
+    pingos(s, [(70, 420, 13), (1330, 300, 12), (1290, 1180, 14), (120, 1180, 12), (1060, 1280, 11), (420, 1260, 12)]); return s.fim(440)
+
 
 circ = T.circ
 TRACOS = dict(
@@ -133,6 +170,8 @@ TRACOS = dict(
     ancora=[[(.50, .20), (.50, .40), (.50, .60), (.50, .86)], [(.24, .36), (.50, .345), (.76, .36)], [(.12, .56), (.14, .70), (.28, .82), (.50, .87), (.72, .82), (.86, .70), (.88, .56)]],
     muralha=[[(.13, .08), (.13, .34), (.13, .62), (.13, .92)], [(.16, .24), (.38, .21), (.62, .21), (.84, .24)], [(.87, .08), (.87, .34), (.87, .62), (.87, .92)], [(.84, .86), (.62, .89), (.38, .89), (.16, .86)]],
     copia=[[(.36, .18), (.27, .38), (.19, .58), (.24, .74), (.38, .80), (.50, .72), (.53, .58), (.45, .38), (.37, .20)], [(.64, .13), (.58, .30), (.56, .40), (.60, .68), (.70, .72), (.82, .62), (.82, .46), (.72, .28), (.65, .14)]],
+    raposa=[[(.61, .955), (.47, .95), (.42, .84), (.44, .68), (.545, .54), (.555, .36), (.59, .14), (.66, .27), (.75, .36), (.85, .45), (.72, .53), (.70, .72), (.70, .955)], [(.43, .78), (.25, .75), (.045, .82)], [(.42, .70), (.27, .52), (.09, .39)], [(.47, .60), (.455, .42), (.405, .245)]],
+    sino=[[(.50, .20), (.40, .22), (.365, .30), (.345, .50), (.325, .68), (.27, .83), (.255, .885), (.38, .905), (.54, .91), (.70, .905), (.82, .885), (.80, .83), (.75, .68), (.73, .50), (.71, .30), (.675, .22), (.58, .20)], [(.01, .735), (.14, .73), (.28, .725)], [(.955, .31), (.99, .52), (.92, .78)], [(.155, .29), (.09, .48), (.155, .78)]],
 )
 
 def folha_da_muralha(S=(512, 256)):

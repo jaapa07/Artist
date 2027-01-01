@@ -33,6 +33,8 @@ var mergulho: SandDive                         # nada por baixo da areia (script
 var pede_salto := false                        # a hora certa, para o robô
 var pede_golpe := false
 var pede_giro := false
+var pede_pesado := false                       # o golpe pesado: segurar até encher...
+var hora_pesado := true                        # ...e soltar só quando a hora chegar
 var pede := ""                                 # qualquer outro botão que a brincadeira espera agora (para o robô)
 var fareja := false                            # há alguém escondido por perto: vale chamar o Lobo
 var atual := -1
@@ -112,6 +114,8 @@ func simula(n: int, cap := capitulo) -> Dictionary:
 					if p.que == "tinta": d.tinta_max += float(p.quanto)
 					elif p.que == "vida": d.vida_max += float(p.quanto)
 					elif p.que == "tinteiro": d.tinteiros.append(p.cor)
+					elif p.que == "pesado": d.pesado = true
+				"jogo": for q: String in p.get("simula", []): if q not in d.acordados: d.acordados.append(q)
 				"cena":
 					if p.nome == "wolf_page": d.paginas.append("lobo")
 					elif p.nome == "cape_scrap": d.memorias.append(p.resumo)
@@ -119,6 +123,7 @@ func simula(n: int, cap := capitulo) -> Dictionary:
 					elif p.nome == "blue_house": d.vida_max += 20.0
 					elif p.nome == "first_blue": d.artefatos.append(p.nome_dele)
 					elif p.nome == "first_lantern": d.paginas.append("lanterna")
+					elif p.nome == "fox_caught": d.rostos[p.quem] = maxi(int(d.rostos.get(p.quem, 0)), 1)
 					elif p.nome == "learn_page": d.paginas.append(p.pagina); if p.has("na_mao"): na_mao[int(p.na_mao)] = p.pagina
 					elif p.nome == "first_gold": d.artefatos.append(p.nome_dele); d.paginas.append("copia")
 	if not real.is_empty():
@@ -146,7 +151,7 @@ func prepara(n: int) -> void:
 		for g: Dictionary in roteiro.get("gente", []): _poe_gente(g)
 		for f: Dictionary in roteiro.get("folhas", []): _poe_folha(f)
 		_poe_brindes(); passeio.prepara(mundo)
-	Game.invocacoes.ordens = capitulo > 7; Game.combate.coisas.refaz(); Game.combate.gotas.refaz(); segredos.refaz()
+	Game.sem_livro = (lista()[n].get("inicio", {}) if n < lista().size() else {}).get("sem_livro", false); Game.jogador.corpo.livro.visible = false; Game.invocacoes.ordens = capitulo > 7; Game.combate.coisas.refaz(); Game.combate.gotas.refaz(); segredos.refaz()
 	for k: String in Game.dados.lacunas: if _lacunas().has(k): _lacunas()[k].ja(); _lacunas()[k].visible = true
 	for k: String in Game.dados.fechaduras: if fechaduras().has(k): fechaduras()[k].ja()
 	for k: String in gente: (gente[k] as Villager).poe_estado(Cast.estado(k))
@@ -166,7 +171,7 @@ func prepara(n: int) -> void:
 	if JSON.stringify(roteiro).contains("mask_fight"): _aquece_mestre()
 	if ini.has("golem"): Game.invocacoes.planta("golem", Vector3(ini.golem[0], 0, ini.golem[1]), mundo.portoes.get(ini.golem[2]))
 	Game.invocacoes.embaralha(ini.get("embaralha", false))
-	quieto = false; fareja = false; montado = false; bichos.prepara(ini); festa.prepara(ini); if ini.has("aberto"): FogLight.esquece_caminho(); FogLight.caminho(ini.aberto[0], ini.aberto[1])
+	quieto = false; fareja = false; montado = false; pede_pesado = false; hora_pesado = true; bichos.prepara(ini); festa.prepara(ini); if ini.has("aberto"): FogLight.esquece_caminho(); FogLight.caminho(ini.aberto[0], ini.aberto[1])
 	noite.prepara(ini.get("noite", 0.0), ini.get("lampadas", {})); if ini.has("muro"): _muro = ini.muro
 	_atras = ini.get("atras", -INF); for k: String in ini.get("caiu", []): (mundo.lacunas[k] as MapWork).some()
 	var j := Game.jogador; var x: float = ini.get("x", -11.0); j.arma.equipa(Game.dados.arma); j.vida = Game.dados.vida_max; j.tinta.maximo = Game.dados.tinta_max; j.tinta.valor = Game.dados.tinta_max * 0.8; j.aparece(Vector3(x, mundo.altura(x) + 0.05, ini.get("z", 0.0)), ini.get("lado", 1.0)); _limites(); Game.cam.salta(); Game.mudou.emit()
@@ -519,7 +524,7 @@ func lugar_de(x: float) -> String:
 ## Passou perto: fica anotada no diário até ser aberta. Na primeira de cada tipo, a Tinta explica.
 func _viu(f: Node3D, abre: bool) -> void:
 	if montado or quieto: return
-	if f.id not in Game.dados.vistas: Game.dados.vistas.append(f.id); if not abre: Sound.toca("pena", -6.0); Game.aviso.emit("Anotado no livro: " + nome_da_fechadura(f))
+	if f.id not in Game.dados.vistas: Game.dados.vistas.append(f.id); if not abre and not Game.sem_livro: Sound.toca("pena", -6.0); Game.aviso.emit("Anotado no livro: " + nome_da_fechadura(f))
 	var k: String = ("bau" if f.que == "bau" else "") if abre else "lacre_" + f.que; if k != "" and Game.ajuste.ensina.has(k): Game.ensina(k)
 
 func _abre_fechadura(f: Node3D) -> void:
@@ -551,7 +556,7 @@ func _tem_com_que(p: String) -> void:
 # ---------------------------------------------------------------- depois do fim: voltar ao que ficou para trás
 ## O mundo inteiro com cor e sem luta. A seta aponta para a fechadura mais perto que ele já sabe abrir; a porta do castelo encerra a Parte 1.
 func explora() -> void:
-	prepara(lista().size()); atual = lista().size() - 1; explorando = true; _muro = INF; _limites(); var d: Dictionary = roteiro.depois; var disse := false; Sound.musica("exploracao", 1.6)
+	prepara(lista().size()); atual = lista().size() - 1; explorando = true; _muro = INF; _limites(); var d: Dictionary = roteiro.depois; var disse := false; Sound.musica("exploracao", 1.6); if d.has("monta"): joga(d.monta.nome, d.monta)
 	await espera(1.4); Game.hud.voz.fala(d.voz[0], d.voz[1])
 	while is_inside_tree() and explorando:
 		var j := Game.jogador; var l := para_abrir(); l.sort_custom(func(a: Node3D, b: Node3D) -> bool: return absf(a.global_position.x - j.global_position.x) < absf(b.global_position.x - j.global_position.x))
@@ -654,7 +659,7 @@ func _caiu(a: Vector2, p: Dictionary, desenho := "", feito := 0.0, conta := Vect
 	Game.dados.quedas = int(Game.dados.quedas) + 1; if feito > antes: Game.dados.marcas[k] = feito
 	h.livro.fecha(); Sound.abafa(true); h.quase.comeca(); await _ou_botao(v.cai); h.voz.limpa(); await h.pincel.cobre(v.cobre); h.quase.mostra(desenho, feito, antes, conta)
 	Game.combate.limpa(); Game.invocacoes.limpa(); Game.invocacoes.descanso.zera(); h.chefe(null); var x: float = clampf(p.get("volta_x", a.x + 1.6), a.x, a.y); j.levanta(); j.tinta.valor = maxf(j.tinta.valor, j.tinta.maximo * 0.7); j.aparece(Vector3(x, Game.nivel.altura(x) + 0.05, 0)); Game.cam.salta()
-	await _ou_botao(v.mostra); h.quase.some(v.resto); Sound.abafa(false, 0.5); h.pincel.lava(v.lava); var l: Array = roteiro.get("quedas", ["De novo."]); h.voz.fala("tinta", l[(int(Game.dados.quedas) - 1) % l.size()])
+	await _ou_botao(v.mostra); h.quase.some(v.resto); Sound.abafa(false, 0.5); h.pincel.lava(v.lava); var l: Array = roteiro.get("quedas", ["De novo."]); h.voz.fala(roteiro.get("quedas_de", "tinta"), l[(int(Game.dados.quedas) - 1) % l.size()])
 
 func _chave_da_luta() -> String: return "%s:%d" % [lista()[atual].id if atual >= 0 else "prologo", int(Game.dados.passo)]
 
@@ -677,6 +682,7 @@ func _ganha(p: Dictionary) -> void:
 		"especial": Game.dados.especial = true; j.brilho = 100.0; Sound.toca("cheio"); Game.mudou.emit()
 		"ordens": Game.invocacoes.ordens = true; Game.aviso.emit("As páginas agora obedecem ordens"); Sound.toca("cheio")
 		"montaria": Game.aviso.emit("A Onça agora leva você"); Sound.toca("cheio")
+		"pesado": Game.dados.pesado = true; Game.aviso.emit("Golpe pesado: segure e solte"); Sound.toca("cheio")
 		"cura": j.cura(999.0); j.tinta.valor = j.tinta.maximo
 		"tinteiro": if p.cor not in Game.dados.tinteiros: Game.dados.tinteiros.append(p.cor); Game.aviso.emit("Tinteiro novo: %s" % String(p.cor).capitalize()); Sound.toca("cheio")
 	Game.mudou.emit()
