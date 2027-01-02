@@ -4,7 +4,7 @@ extends Node3D
 
 signal venceu(e: InkEnemy)
 signal flechou(onde: Vector3, em: Node)        # uma flecha tocou: um monstro, quem está no grupo "alvo_de_flecha", uma parede, ou null (chão, ou acabou o voo)
-const TIPOS := {"kellan": "res://scripts/enemy_ai/copy_boss.gd", "copiador": "res://scripts/enemy_ai/copy_boss.gd", "escorpiao": "res://scripts/enemy_ai/big_boss.gd", "capitao": "res://scripts/enemy_ai/big_boss.gd", "rasgado": "res://scripts/enemy_ai/big_boss.gd", "fera": "res://scripts/enemy_ai/beast_boss.gd", "papel": "res://scripts/enemy_ai/paper_enemy.gd", "sedento": "res://scripts/enemy_ai/thirsty_enemy.gd", "sincelo": "res://scripts/enemy_ai/icicle_enemy.gd", "monge": "res://scripts/enemy_ai/monk_enemy.gd", "moldura": "res://scripts/enemy_ai/frame_enemy.gd", "marionete": "res://scripts/enemy_ai/marionette_enemy.gd", "contrarregra": "res://scripts/enemy_ai/stagehand_enemy.gd", "mestre": "res://scripts/enemy_ai/mask_master_enemy.gd", "mestre_duplo": "res://scripts/enemy_ai/mask_double.gd", "respingo": "res://scripts/enemy_ai/splat_enemy.gd", "ladrao": "res://scripts/enemy_ai/thief_splat.gd", "mancha_viva": "res://scripts/enemy_ai/stain_enemy.gd", "olho": "res://scripts/enemy_ai/eye_enemy.gd", "caco": "res://scripts/enemy_ai/shard_enemy.gd", "breu": "res://scripts/enemy_ai/gloom_enemy.gd", "uivo": "res://scripts/enemy_ai/howl_enemy.gd", "imitador": "res://scripts/enemy_ai/mimic_enemy.gd", "golem": "res://scripts/enemy_ai/golem_boss.gd", "onca": "res://scripts/enemy_ai/jaguar_boss.gd", "caligrafo": "res://scripts/enemy_ai/calligrapher_enemy.gd"}
+const TIPOS := {"kellan": "res://scripts/enemy_ai/copy_boss.gd", "copiador": "res://scripts/enemy_ai/copy_boss.gd", "escorpiao": "res://scripts/enemy_ai/big_boss.gd", "capitao": "res://scripts/enemy_ai/big_boss.gd", "rasgado": "res://scripts/enemy_ai/big_boss.gd", "fera": "res://scripts/enemy_ai/beast_boss.gd", "reflexo": "res://scripts/enemy_ai/mirror_boss.gd", "traca": "res://scripts/enemy_ai/moth_enemy.gd", "afogado": "res://scripts/enemy_ai/drowned_enemy.gd", "traca_mae": "res://scripts/enemy_ai/moth_queen.gd", "escultor": "res://scripts/enemy_ai/sculptor_boss.gd", "papel": "res://scripts/enemy_ai/paper_enemy.gd", "sedento": "res://scripts/enemy_ai/thirsty_enemy.gd", "sincelo": "res://scripts/enemy_ai/icicle_enemy.gd", "monge": "res://scripts/enemy_ai/monk_enemy.gd", "moldura": "res://scripts/enemy_ai/frame_enemy.gd", "marionete": "res://scripts/enemy_ai/marionette_enemy.gd", "contrarregra": "res://scripts/enemy_ai/stagehand_enemy.gd", "mestre": "res://scripts/enemy_ai/mask_master_enemy.gd", "mestre_duplo": "res://scripts/enemy_ai/mask_double.gd", "respingo": "res://scripts/enemy_ai/splat_enemy.gd", "ladrao": "res://scripts/enemy_ai/thief_splat.gd", "mancha_viva": "res://scripts/enemy_ai/stain_enemy.gd", "olho": "res://scripts/enemy_ai/eye_enemy.gd", "caco": "res://scripts/enemy_ai/shard_enemy.gd", "breu": "res://scripts/enemy_ai/gloom_enemy.gd", "uivo": "res://scripts/enemy_ai/howl_enemy.gd", "imitador": "res://scripts/enemy_ai/mimic_enemy.gd", "golem": "res://scripts/enemy_ai/golem_boss.gd", "onca": "res://scripts/enemy_ai/jaguar_boss.gd", "caligrafo": "res://scripts/enemy_ai/calligrapher_enemy.gd"}
 var cerco: Array[WallGate] = []                # portões que apanham (scripts/story/wall_siege.gd)
 var cerco_dano := 0.5
 var inimigos: Array[InkEnemy] = []
@@ -70,7 +70,7 @@ func alvo_de(p: Vector3, lado: float, alcance: float) -> InkEnemy:
 	for e in inimigos:
 		if not e.vivo() or not e.alvejavel: continue
 		var d := e.centro() - p; d.y *= 0.5; var l := maxf(d.length() - e.raio, 0.0)
-		if l > alcance: continue
+		if l > alcance or e.miragem and l > 1.9 and alcance < 50.0: continue                     # quem só existe no espelho tem de ser procurado com os olhos
 		if d.x * lado < -0.2: l = l * 1.8 + 1.0
 		if e.clara < 0.5: l += 2.5                                                          # quem está no escuro só é alvo se não houver ninguém na luz
 		if l < nota: nota = l; melhor = e
@@ -84,7 +84,7 @@ func perto_de(p: Vector3, r: float) -> InkEnemy:
 func pontos_de_alvo(p: Vector3, alcance: float) -> Array:
 	var l: Array = []
 	for e in inimigos:
-		if e.vivo() and e.alvejavel and e.centro().distance_to(p) < alcance: l.append(e.centro())
+		if e.vivo() and e.alvejavel and not e.miragem and e.centro().distance_to(p) < alcance: l.append(e.centro())
 	return l
 
 # ---------------------------------------------------------------- golpes do lado do Sakray
@@ -105,6 +105,7 @@ func arma_toca(a: Vector3, b: Vector3, r: float, dano: float, forca: float, ja: 
 ## `golpe`: que golpe foi (corte1, estocada, guiada, devolvido, especial, o nome da página...). O Traço Vivo conta por ele.
 ## `sozinho`: o golpe é de uma invocação. Ela não para o tempo, senão o Sakray perderia quadros de resposta por golpes que não são dele.
 func acerta(e: InkEnemy, dano: float, forca: float, onde: Vector3, de: Vector3, sozinho := false, golpe := "") -> void:
+	if StillTime.agora and StillTime.agora.guarda(e, dano, forca, onde, de, golpe): return                # o tempo está parado: o golpe acontece quando ele voltar
 	var dir := e.centro() - de; dir.y = 0.0; dir = dir.normalized() if dir.length() > 0.01 else Vector3.RIGHT
 	if Game.missoes and Game.missoes.noite.atravessa(e, golpe): Game.missoes.noite.fura(e, onde, dir, sozinho); return
 	var q := Weakness.quanto(e.tipo, golpe); onde.z += 0.35; dano = tracos.dano(e, dano * Weakness.vale(q), golpe); if e is CopyBoss: dano *= (e as CopyBoss).aprende(golpe)

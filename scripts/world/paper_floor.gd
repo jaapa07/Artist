@@ -19,6 +19,7 @@ var ativo := true                              # a história pode calar o convit
 var pintando := false
 var feitos := 0                                # quantas vezes ele redesenhou o chão
 var quedas := 0
+var so_frente := false                         # fugindo: o rasgo que ficou para trás não se oferece mais
 var recomeco := 1.0                            # de que parte da vida a Fera recomeça, se ele perder
 var nivel: WorldLevel
 var mat: ShaderMaterial
@@ -27,6 +28,7 @@ var _vaos := {}                                # folha -> a entrada dela em nive
 var _meu_convite := false
 var _mudou := true
 var _caindo := false
+var _venceram := false
 
 func monta(w: WorldLevel, d: Dictionary) -> void:
 	nivel = w; name = "ChaoDePapel"; x0 = d.x; larg = d.largura; n = int(d.n); trechos = d.trechos; est.resize(n); azul.resize(n); cai_em.resize(n); cai_em.fill(-1.0); w._buracos = w._buracos.filter(func(b: Array) -> bool: return b[3] != "papel")
@@ -87,6 +89,8 @@ func _physics_process(dt: float) -> void:
 ## O último chão firme dele nunca é uma folha que sumiu. Cair no papel assusta, mas não machuca de verdade.
 func _cuida_dele() -> void:
 	var j := Game.jogador; if j == null or nivel != Game.nivel: return
+	if j.estado == PlayerController.VENCIDO: _venceram = true
+	elif _venceram: _venceram = false; refaz(j.limite.x, j.limite.y)          # a luta recomeça com o chão inteiro: ele não cai num rasgo da vez passada
 	var i := folha(j._seguro.x)
 	if i >= 0 and not firme(i):
 		for k in range(1, n):
@@ -103,7 +107,7 @@ func _cuida_dele() -> void:
 func rasgo(p: Vector3) -> Array:
 	var melhor: Array = []; var d := ALCANCE
 	for i in n:
-		if est[i] < 0.5 or _corpos[i] == null: continue
+		if est[i] < 0.5 or _corpos[i] == null or so_frente and centro(i) < p.x: continue
 		var q := maxf(absf(centro(i) - p.x) - larg * 0.5, 0.0); if q < d: d = q; melhor = [i, i]
 	if melhor.is_empty(): return []
 	while melhor[1] - melhor[0] < 2 and melhor[1] + 1 < n and est[melhor[1] + 1] > 0.5 and _corpos[melhor[1] + 1]: melhor[1] += 1
@@ -137,7 +141,7 @@ func pinta(r: Array) -> void:
 	var leva := func(u: float) -> void:
 		for k in q: var c := k if s > 0.0 else q - 1 - k; var v := clampf(u * (q + 0.35) - k, 0.0, 1.0); est[r[0] + c] = lerpf(de[c], 0.0, smoothstep(0.0, 0.9, v)); azul[r[0] + c] = v
 		_mudou = true
-	await m.rito.conduz("", plano, [l], leva, 0.9); leva.call(1.4)
+	Game.invocacoes.visible = false; await m.rito.conduz("", plano, [l], leva, 0.9); Game.invocacoes.visible = true; leva.call(1.4)
 	for i in range(r[0], r[1] + 1): _fecha(i); est[i] = 0.0; azul[i] = 1.0; Game.combate.fx.onda(Vector3(centro(i), nivel.terreno(centro(i)) + 0.05, 0.4), 1.7, Color("7fd8ff"), 0.6, 0.13)
 	feitos += 1; Sound.toca("completo"); Game.combate.fx.clarao(Vector3(meio, y + 0.5, 0.8), 3.4, 0.4, 1.0, 1.2); m.rito.guarda(); plano.queue_free(); pintou.emit(meio)
 	for e: Variant in parados: if is_instance_valid(e): e.process_mode = Node.PROCESS_MODE_INHERIT

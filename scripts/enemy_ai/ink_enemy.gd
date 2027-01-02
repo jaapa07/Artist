@@ -33,11 +33,13 @@ var rendido := false                           # vencido, mas ainda em cena (che
 var yaw := 0.0
 var clara := 1.0                               # de noite: 0 no escuro (só um vulto), 1 na luz de uma lanterna
 var com_que := ""                              # o golpe que está chegando agora (o Monge só cai com o pesado ou com som)
+var miragem := false                           # só existe do outro lado do espelho: a mira não o acha de longe (scripts/world/mirror.gd)
 var tres_quartos := false                      # mostra a cara para a câmera
 
 func _ready() -> void:
 	ficha = load("res://data/enemies/%s.tres" % tipo); vida_max = ficha.vida * (escala if escala < 1.0 else 1.0); vida = vida_max; escala *= ficha.escala; raio = ficha.raio * escala / ficha.escala; alto = ficha.alto * escala / ficha.escala
-	_corpo(); cores(HOSTIL if hostil else AMIGO); param("some", 1.0); if _de_noite(): param("da_noite", 1.0); clara = 0.0
+	_corpo(); cores(HOSTIL if hostil else AMIGO); param("some", 1.0); if _de_noite(): param("da_noite", 1.0 if Game.nivel.breu == null else 0.45); clara = 0.0
+	if miragem and Game.nivel and Game.nivel.espelho: Game.nivel.espelho.poe_modo(self, "so_la")
 	muda("nasce")
 
 func _carrega(tex := true) -> void:
@@ -143,7 +145,7 @@ const VENENO := [Color("1a0a4a"), Color("8a5cff")]
 func _process(dt: float) -> void:
 	if (_preso > 0.0 or _lerdo > 0.0 or _ven > 0.0) and not _morto: dt *= _tinta_no_corpo(dt)
 	if _de_noite() and not _morto:                                                     # a luz prende: dentro dela tudo nele anda mais devagar
-		clara = move_toward(clara, Game.nivel.luz_em(centro()), dt * 6.0); if firme > 0.0: dt *= lerpf(1.0, float(Game.ajuste.noite.lento), clara)
+		clara = move_toward(clara, Game.nivel.luz_em(centro()), dt * 6.0); if firme > 0.0 and Game.nivel.breu == null: dt *= lerpf(1.0, float(Game.ajuste.noite.lento), clara)
 	else: clara = 1.0
 	bravo -= dt; if meta and bravo < 0.4 and firme > 0.0 and Game.jogador.global_position.distance_to(global_position) < 1.5: bravo = 0.9
 	t += dt; _flash = maxf(_flash - dt * 7.0, 0.0); param("flash", _flash * 0.85)

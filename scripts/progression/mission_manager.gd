@@ -9,7 +9,7 @@ signal acabou
 signal abriu(id: String, premio: String)       # uma fechadura de tinta (premio vazio = não era baú)
 signal explorou                                # depois do fim: ele quis encerrar a Parte 1
 
-const CENA := ["fala", "camera", "pintar_pessoa", "papiro", "portao", "captura", "rostos", "memoria", "painel", "vestigio", "cena"]
+const CENA := ["fala", "camera", "pintar_pessoa", "papiro", "portao", "captura", "rostos", "memoria", "painel", "vestigio", "cena", "lembra"]
 const JOGO := ["ir", "luta", "chefe", "dica", "livre", "lacuna", "perseguicao", "quebra", "defesa", "lampada", "rastro", "achado", "velas", "apanha", "pegadas", "trilhas", "amarra", "jogo", "mergulho"]
 const ARENA_FOLGA := 0.6
 const GESTOS_DA_FALA := preload("res://scripts/story/speech_acts.gd")
@@ -66,7 +66,7 @@ var segredos: NightSigns                       # desenhos que só a luz mostra
 var _lembrete := ""                            # a página nova abre algo que ficou para trás: a Tinta conta quando ele puder andar
 var explorando := false
 
-func _ready() -> void: Game.missoes = self; add_child(rito); add_child(noite); add_child(pegadas); add_child(bichos); add_child(festa); add_child(passeio); Game.pagina_ganha.connect(_tem_com_que)
+func _ready() -> void: Game.missoes = self; add_child(rito); add_child(noite); add_child(pegadas); add_child(bichos); add_child(festa); add_child(passeio); add_child(preload("res://scripts/progression/guide.gd").new()); Game.pagina_ganha.connect(_tem_com_que)
 
 func carrega(n: int) -> void:
 	capitulo = n; roteiro = Chapters.le(n).duplicate(); brindes = Chapters.brindes(n); Game.combate.venceu.connect(_conta_imagem)
@@ -115,16 +115,21 @@ func simula(n: int, cap := capitulo) -> Dictionary:
 					elif p.que == "vida": d.vida_max += float(p.quanto)
 					elif p.que == "tinteiro": d.tinteiros.append(p.cor)
 					elif p.que == "pesado": d.pesado = true
+					elif p.que == "matilha": d.matilha = true
+				"jogo" when p.get("nome", "") == "mirror_bridge": d.lacunas.append(p.id)
 				"jogo": for q: String in p.get("simula", []): if q not in d.acordados: d.acordados.append(q)
 				"cena":
+					if p.nome == "memory_trade": d.entregue = p.get("simula", "capa")
 					if p.nome == "wolf_page": d.paginas.append("lobo")
 					elif p.nome == "cape_scrap": d.memorias.append(p.resumo)
 					elif p.nome == "light_lesson": d.especial = true
 					elif p.nome == "blue_house": d.vida_max += 20.0
-					elif p.nome == "first_blue": d.artefatos.append(p.nome_dele)
+					elif p.nome in ["first_blue", "first_red"]: d.artefatos.append(p.nome_dele)
 					elif p.nome == "first_lantern": d.paginas.append("lanterna")
-					elif p.nome == "fox_caught": d.rostos[p.quem] = maxi(int(d.rostos.get(p.quem, 0)), 1)
-					elif p.nome == "learn_page": d.paginas.append(p.pagina); if p.has("na_mao"): na_mao[int(p.na_mao)] = p.pagina
+					elif p.nome in ["fox_caught", "wolf_leaves"]: d.rostos[p.quem] = maxi(int(d.rostos.get(p.quem, 0)), 1)
+					elif p.nome == "learn_page":
+						d.paginas.append(p.pagina)
+						if p.has("na_mao"): na_mao[int(p.na_mao)] = p.pagina
 					elif p.nome == "first_gold": d.artefatos.append(p.nome_dele); d.paginas.append("copia")
 	if not real.is_empty():
 		if dela.get(feitas[-1].id) == cap: d.atalhos = (d.paginas as Array).slice(0, 4); d.emprestado = Game.pele(d); d.emprestado.capitulo = cap
@@ -145,6 +150,7 @@ func comeca(n: int) -> void:
 	n = clampi(n, 0, lista().size() - 1); prepara(n); roda(n)
 
 func prepara(n: int) -> void:
+	if Game.invocacoes: Game.invocacoes.visible = true                                    # se a missão recomeçou no meio de um traço
 	if _pedras.is_empty():                                                                # a mobília da história entra uma vez só
 		_pedras_do_rio(); for r: Dictionary in Chapters.antes_no_lugar(capitulo): for p: Array in r.get("portoes", []): _poe_portao(p[0], p[1])
 		for p: Array in roteiro.get("portoes", []): _poe_portao(p[0], p[1])
@@ -153,6 +159,7 @@ func prepara(n: int) -> void:
 		_poe_brindes(); passeio.prepara(mundo)
 	Game.sem_livro = (lista()[n].get("inicio", {}) if n < lista().size() else {}).get("sem_livro", false); Game.jogador.corpo.livro.visible = false; Game.invocacoes.ordens = capitulo > 7; Game.combate.coisas.refaz(); Game.combate.gotas.refaz(); segredos.refaz()
 	for k: String in Game.dados.lacunas: if _lacunas().has(k): _lacunas()[k].ja(); _lacunas()[k].visible = true
+	if mundo.get("espelho") and _lacunas().has("ponte_espelho") and "ponte_espelho" in Game.dados.lacunas: mundo.espelho.reflete(_lacunas().ponte_espelho)
 	for k: String in Game.dados.fechaduras: if fechaduras().has(k): fechaduras()[k].ja()
 	for k: String in gente: (gente[k] as Villager).poe_estado(Cast.estado(k))
 	for k: String in folhas.keys(): if k in Game.dados.vestigios: (folhas[k] as Node).queue_free(); folhas.erase(k)
@@ -225,12 +232,14 @@ func _passo(p: Dictionary) -> void:
 	while _pintando and is_inside_tree(): await get_tree().process_frame                  # ninguém interrompe um desenho no meio
 	if p.tipo in CENA and not _em_cena: entra_cena()
 	elif p.tipo in JOGO and _em_cena: await sai_cena()
+	_renova_objetivo(p)
 	match p.tipo:
 		"cor": pinta_mundo(p.ate, p.get("seg", 3.0), p.get("aura", 0.0)); if p.get("espera", false): await espera(p.get("seg", 3.0))
 		"objetivo": Game.hud.objetivo(p.texto)
 		"lugar": Game.hud.lugar(p.nome, p.get("linha", ""))
 		"ir": await _ir(p)
 		"fala": _quadro_da_fala(); await diz(p.quem, p.texto, p.get("cara", ""))
+		"lembra": for f: Array in Keepsakes.falas(p): _quadro_da_fala(); await diz(f[0], f[1], f[2] if f.size() > 2 else "")
 		"voz": GESTOS_DA_FALA.faz(self, p.texto); (Game.hud.voz.ja if p.get("ja", false) else Game.hud.voz.fala).call(p.quem, p.texto, p.get("seg", 0.0))
 		"dica": Game.hud.dica(p.acao, p.get("toque", p.texto) if Game.toque else p.texto, p.get("pagina", ""))
 		"camera": await _camera(p)
@@ -269,7 +278,7 @@ func _passo(p: Dictionary) -> void:
 		"uivo": Sound.toca("uivo", -3.0)
 		"chefe": await _chefe(p)
 		"interior": await _interior(p)
-		"muro": _muro = p.get("x", INF); _limites()
+		"muro": _muro = p.get("x", INF); _atras = p.get("atras", _atras); _limites()       # `atras`: daqui não se volta mais (o que ficou lá já afundou)
 		"musica": Sound.musica(p.nome, p.get("seg", 1.6))
 		"pagina": Game.ganha_pagina(p.nome); if p.get("mostra", true): await _em_quadro(Game.hud.conquista.pagina.bind(p.nome))
 		"ganha": _ganha(p)
@@ -279,6 +288,18 @@ func _passo(p: Dictionary) -> void:
 		"cena": await cena_unica(p.nome, p)
 		"livre", "fim": pass
 		_: push_error("passo desconhecido: " + str(p.tipo))
+	if p.tipo in ["luta", "chefe", "jogo", "defesa", "perseguicao"]: _obj_gasto = true
+
+## O alto da tela sempre diz o que fazer agora: "Lute no telhado" não fica escrito depois da luta, nem a tela fica sem nada para quem voltou por "Continuar".
+const OBJ_DE_UMA_VEZ := ["Lute", "Olhe", "Acenda", "Ache o que", "Aguente", "Proteja", "Pinte", "Recupere", "Abra", "Acorde", "Risque", "Pegue o respingo", "Pegue a deixa", "Bata", "Toque", "Aperte", "Agora você", "Sua vez", "Ande", "Pare", "Tire as máscaras", "Desenhe", "Ouça"]
+var _obj_gasto := false
+func _renova_objetivo(p: Dictionary) -> void:
+	if p.tipo == "objetivo": _obj_gasto = false; return
+	if p.tipo not in ["ir", "apanha", "lampada", "lacuna", "mergulho"]: return
+	var o := Game.hud.objetivo_atual(); if o != "" and not (_obj_gasto and OBJ_DE_UMA_VEZ.any(func(v: String) -> bool: return o.begins_with(v))): return
+	var d: float = float(p.get("x", 0.0)) - Game.jogador.global_position.x if p.tipo == "ir" and sala == null else 9.0
+	if p.tipo == "ir" and absf(d) < 2.5: return
+	Game.hud.objetivo({"ir": "Siga em frente" if d > 0.0 else "Volte um pouco", "apanha": "Siga as gotas de cor", "lampada": "Acenda a fogueira" if String(p.get("id", "")).begins_with("fogo") else "Acenda a lanterna", "lacuna": "Pinte o que falta no caminho", "mergulho": "Mergulhe e saia do outro lado"}[p.tipo]); _obj_gasto = false
 
 ## Quem vai junto: {quem: papel, a: metros atrás (0 = fica)} ou {quem, vai: x}, para andar até um lugar.
 func _segue(p: Dictionary) -> void:
@@ -440,7 +461,7 @@ func _lacuna(p: Dictionary) -> void:
 	alvo_x = INF; if p.has("voz"): Game.hud.voz.ja(p.voz[0], p.voz[1])
 	await _pinta_lacuna(g)
 
-## Atravessar um braço do mar de baixo. {id, itens (SandDive.enche), sai: 1 ou -1 (a boca que vale), conchas: quantas a história pede, falas: {"entra": .., "1": .., "falta": ..}}
+## Atravessar um braço do mar de baixo. {id, itens (SandDive.enche), sai: 1 ou -1 (a boca que vale), conchas: quantas a história comenta (não prende), falas: {"entra": .., "1": .., "falta": ..}}
 func _mergulho(p: Dictionary) -> void:
 	var c: SandDive = _lacunas()[p.id]; var j := Game.jogador; var lado: float = p.get("sai", 1.0); c.enche(p.get("itens", [])); c.quer_sair = lado; if lado > 0.0 and _muro < c.b + 5.0: _muro = c.b + 5.0; _limites()
 	var disse := {}; var falas: Dictionary = p.get("falas", {})
@@ -449,16 +470,27 @@ func _mergulho(p: Dictionary) -> void:
 	while is_inside_tree():
 		alvo_x = c.bocas()[0 if lado > 0.0 else 1]; while is_inside_tree() and not c.dentro: await get_tree().physics_frame
 		alvo_x = INF; if falas.has("entra") and not disse.has("entra"): disse.entra = true; Game.hud.voz.ja(falas.entra[0], falas.entra[1])
-		var s: float = await c.saiu; if s == lado and c.conchas >= precisa: break
-		if s == lado: if falas.has("falta"): Game.hud.voz.ja(falas.falta[0], falas.falta[1])
-		if s == lado: lado = -lado; c.quer_sair = lado; lado = -lado                       # volta por onde veio, para buscar o que falta
+		var s: float = await c.saiu; if s != lado: continue
+		if c.acha_sozinho(): await get_tree().create_timer(1.2, false).timeout              # o achado da história vem junto: ninguém fica preso por não ter visto
+		elif c.conchas < precisa and falas.has("falta"): Game.hud.voz.ja(falas.falta[0], falas.falta[1])
+		break                                                                              # chegou do outro lado: a história segue, com ou sem conchas
 	c.pegou.disconnect(conta); alvo_x = INF
 	for q: Array in p.get("leva", []): _muda_gente([q[0], j.global_position.x - lado * float(q[1]), q[2], lado])
+
+## Vai pintar em `p`: quem vem andando com ele sai da frente do traço (quem a história pôs num lugar fica). As páginas somem só enquanto o pincel trabalha.
+func abre_vista(p: Vector3) -> void:
+	Game.hud.tira_lugar(); Game.invocacoes.visible = false; var l := signf(Game.jogador.global_position.x - p.x); if l == 0.0: l = -1.0
+	var k := 0
+	for v: Villager in gente.values():
+		var d := v.global_position.x - p.x; if not v.visible or v._atras <= 0.0 or v._vai_x != INF or absf(d) > 1.5 or absf(v.global_position.y - p.y) > 1.2: continue
+		var x := p.x + (l * (2.7 + 0.8 * k) if d * l > -0.4 else -l * 2.1); if not Game.nivel.buraco_em(x).is_empty() or absf(Game.nivel.altura(x) - v.global_position.y) > 0.5: continue
+		v.corre(x); k += 1
+func fecha_vista() -> void: Game.invocacoes.visible = true
 
 func _pinta_lacuna(g: Node3D) -> void:
 	var luta := em_luta; _pintando = true; Game.hud.oferece(""); entra_cena(); Game.hud.cala(); rito.sozinho = Game.auto
 	if luta: _para_tudo(true)                                                              # no meio da luta, o mundo espera a pincelada
-	await g.pinta(rito); if g.id not in Game.dados.lacunas: Game.dados.lacunas.append(g.id)
+	abre_vista(g.global_position); await g.pinta(rito); fecha_vista(); if g.id not in Game.dados.lacunas: Game.dados.lacunas.append(g.id)
 	if luta: _para_tudo(false); _acesas.append(g.id)
 	_premia(g); await sai_cena(0.5 if luta else 0.8); _pintando = false
 
@@ -528,7 +560,7 @@ func _viu(f: Node3D, abre: bool) -> void:
 	var k: String = ("bau" if f.que == "bau" else "") if abre else "lacre_" + f.que; if k != "" and Game.ajuste.ensina.has(k): Game.ensina(k)
 
 func _abre_fechadura(f: Node3D) -> void:
-	_pintando = true; Game.hud.oferece(""); entra_cena(); Game.hud.cala(); rito.sozinho = Game.auto; Game.combate.gotas.visible = false; var r: Variant = await f.abre_com(rito); Game.combate.gotas.visible = true; var p: String = r.get("id", "") if r is Dictionary else ""
+	_pintando = true; Game.hud.oferece(""); entra_cena(); Game.hud.cala(); rito.sozinho = Game.auto; Game.combate.gotas.visible = false; abre_vista(f.global_position); var r: Variant = await f.abre_com(rito); Game.combate.gotas.visible = true; fecha_vista(); var p: String = r.get("id", "") if r is Dictionary else ""
 	if f.id not in Game.dados.fechaduras: Game.dados.fechaduras.append(f.id)
 	Game.dados.vistas.erase(f.id); if p != "": await _da_premio(p, f.global_position + Vector3(0, 1.1, 0.4))
 	abriu.emit(f.id, p); await sai_cena(0.8); _pintando = false; if explorando: _guarda_aqui()
@@ -600,7 +632,7 @@ func _luta(p: Dictionary) -> void:
 		_arena(a, p.get("dist", 11.6)); Sound.musica(p.get("musica", "combate"), 0.8); var ok := true; var conta := Vector2i.ZERO; var quem := ""; for onda: Array in p.ondas: conta.y += onda.size()
 		for onda: Array in p.ondas:
 			var atraso := 0.0
-			for q: Array in onda: var x: float = clampf(float(q[1]), a.x + 1.0, a.y - 1.0); Game.combate.cria(q[0], Vector3(x, Game.nivel.altura(x), q[2] if q.size() > 2 else 0.0), {"arena": a, "nasce_t": atraso}); atraso += 0.28
+			for q: Array in onda: var x: float = clampf(float(q[1]), a.x + 1.0, a.y - 1.0); Game.combate.cria(q[0], Vector3(x, Game.nivel.altura(x), q[2] if q.size() > 2 else 0.0), {"arena": a, "nasce_t": atraso}.merged(q[3] if q.size() > 3 else {})); atraso += 0.28
 			if p.has("roda"): await _danca_antes(p)
 			while is_inside_tree() and Game.combate.vivos() > 0 and j.estado != PlayerController.VENCIDO: await get_tree().process_frame
 			if j.estado == PlayerController.VENCIDO: ok = false; conta.x += onda.size() - mini(Game.combate.vivos(), onda.size()); quem = onda[-1][0]; break
@@ -628,7 +660,7 @@ func _chefe(p: Dictionary) -> void:
 			await get_tree().process_frame
 			for q: Dictionary in p.get("avisos", []): if not feitas.has(q.texto) and _t - t0 > float(q.seg) and not _em_cena: feitas[q.texto] = true; if q.get("ate", "") not in Game.dados.lacunas: Game.hud.voz.ja(q.quem, q.texto)
 			for c: Dictionary in p.get("cenas", []):
-				if not feitas.has(c.nome) and is_instance_valid(e) and not e.rendido and e.estado != "nasce" and e.vida <= e.vida_max * float(c.vida) and j.estado != PlayerController.VENCIDO: feitas[c.nome] = true; await cena_unica(c.nome, c); await sai_cena(0.7)
+				if not _pintando and not feitas.has(c.get("vez", c.nome)) and is_instance_valid(e) and not e.rendido and e.estado != "nasce" and e.vida <= e.vida_max * float(c.vida) and j.estado != PlayerController.VENCIDO: feitas[c.get("vez", c.nome)] = true; await cena_unica(c.nome, c); await sai_cena(0.7)
 		while _pintando and is_inside_tree(): await get_tree().process_frame
 		if e.rendido: break
 		await _caiu(a, p, e.ficha.pagina, 1.0 - e.vida / maxf(e.vida_max, 1.0)); _apaga_acesas()
@@ -683,6 +715,7 @@ func _ganha(p: Dictionary) -> void:
 		"ordens": Game.invocacoes.ordens = true; Game.aviso.emit("As páginas agora obedecem ordens"); Sound.toca("cheio")
 		"montaria": Game.aviso.emit("A Onça agora leva você"); Sound.toca("cheio")
 		"pesado": Game.dados.pesado = true; Game.aviso.emit("Golpe pesado: segure e solte"); Sound.toca("cheio")
+		"matilha": Game.dados.matilha = true; Game.aviso.emit("O Lobo agora traz a Matilha"); Sound.toca("cheio")
 		"cura": j.cura(999.0); j.tinta.valor = j.tinta.maximo
 		"tinteiro": if p.cor not in Game.dados.tinteiros: Game.dados.tinteiros.append(p.cor); Game.aviso.emit("Tinteiro novo: %s" % String(p.cor).capitalize()); Sound.toca("cheio")
 	Game.mudou.emit()

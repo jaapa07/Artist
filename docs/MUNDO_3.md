@@ -41,6 +41,24 @@ Plano dos capítulos 19 a 27. A base é `docs/ROTEIRO.md`; aqui está o que se f
 - **Monge de Gelo** (21): pesado, só cai com golpe carregado ou com som.
 - **Moldura** (23): um quadro que anda e prende o último golpe do jogador numa pintura; quebrar a pintura devolve o golpe.
 
+## O que o 27 deixou pronto
+- **Degelo** (`scripts/world/thaw.gd`, `ice_floe.gd`): água que sobe e desce, placas firmes e finas, balsa, poças, enxurrada, blocos que caem. Quem vem junto salta as placas sozinho.
+- **A água** (`assets/environments/gelo/degelo.gdshader`): também é mar congelado (`preso`) e mar de tinta (`tinta`), pronta para a abertura do 28.
+- **Gente que acorda** (`Thaw.acorda`): a cor e o movimento voltam de onde pararam.
+- **O fim:** Sakray afunda sozinho na tinta, no cais ao lado do farol, depois de soltar a mão de {mapeiro}: "Desenha o caminho até lá embaixo." Os cinco amigos ficam em cima.
+
+## O que o 26 deixou pronto
+- **Instante parado** (`scripts/world/still_time.gd`): `StillTime.para(segundos)` congela inimigos, orbes, páginas, amigos e a neve; os golpes dados nesse tempo acontecem de uma vez na volta. Serve a qualquer luta, e é o poder do Escultor no mundo 5.
+- **O Escultor** (`scripts/enemy_ai/sculptor_boss.gd`): a luta, sem depender da sala nem dos amigos, e ator nas cenas: `SculptorBoss.atriz(...)`. O palco do capítulo está em `scripts/story/sculptor_fight.gd`.
+- **Página da Armadura** (`data/summons/armadura.tres`, `scripts/summoning/armor_summon.gd`).
+- **Oficina** (`tools/arte/oficina.py` e `nivel_oficina.py`): arco, pedestal, bloco por talhar, estante de potes, bancada, rosto gigante, parede com janela que abre, cadeira de balanço, blocos que caem, globo de neve.
+
+## O que o 25 deixou pronto
+- **Espelho barato** (`scripts/world/mirror.gd`, `"espelho"` na fase): sem segunda câmera, desenha de novo só quem importa do outro lado do vidro e embaixo do chão. Cada um pode existir nos dois lados, só lá ou só cá. Inimigo só do espelho: `{"miragem": true}` na onda.
+- **Traço invertido** (`mirror_stroke.gd`): `MirrorStroke.risca(...)` em qualquer cena.
+- **Espadas Flutuantes** (`swords_summon.gd`): três lâminas, uma por golpe; acham quem só existe no espelho.
+- O modelo do Reflexo já está no jogo: armadura de samurai de gelo, com nada dentro além de uma luz.
+
 ## O que o 24 deixou pronto
 - **Coisas que só abrem a dois** (`scripts/world/pair_work.gd`): qualquer fase liga com `"pares"` no arquivo. Grade, ponte levadiça e portão. Nascem abertas; a história fecha.
 - **Amigo desenhado** (`scripts/npc/drawn_friend.gd`): papel claro com traço azul, no corpo de qualquer personagem. Anda, segura, bate, não fala, e se desfaz.
@@ -85,8 +103,24 @@ Kits da vila, do navio e do mar com **neve por sombreador** (`mundo_neve.gdshade
 | Bjorn | `assets/characters/moradores/bjorn.glb`, 2 m | 14.610 | 25: os de morador, espera, reverencia, nao_falo, segura, segurando, solta, sino, martela, varre | `tools/arte/mundo3.py` |
 | Monge de Gelo | `assets/creatures/monge.glb`, 2,35 m (a casca é peça à parte) | 10.223 | 9: parado, anda, palma, pisa, dano, quebra, levanta, nasce, morre | `tools/arte/mundo3.py` |
 | Fera Sem Rosto | `assets/creatures/fera.glb`, 3 m de altura | 16.715 | 12: parado, anda, corre, investida, patada, bote, avisa, uiva, hesita, dano, cai, caido | `tools/arte/mundo3_fera.py` |
+| Moldura | `assets/creatures/moldura.glb`, 1,95 m (a tela recebe o rosto de quem foi preso) | 7.354 | 9: parado, anda, morde, engole, cospe, dano, tonta, nasce, morre | `tools/arte/moldura.py` |
+| O Escultor | `assets/creatures/escultor.glb`, 2,25 m. Malha e pintura são do **modelo mandado pelo autor** (visual definitivo); a cabeça e o cabelo são a malha `cabeca`, com folha própria (`escultor_rosto.png`); o pó no nariz é `e.param("po", 0 a 1)` sobre `escultor_po.png`; luz macia em `escultor_rosto.gdshader`. **Ele não usa as mãos**: só a ponta dos dedos sai da manga, e o cajado e o martelo voam ao lado dele, movidos pelo olhar; no aviso de cada golpe os dois ficam azuis (`energia`) e um anel de tinta no chão se fecha onde vai bater | 14.244 | 30, com as três batidas, `tonto`, `devolve` e os do mundo 5: `fios` e `puxado` | `tools/arte/escultor_modelo.py`, `autor.py` e `mundo3.py` (o arquivo original não fica no repositório) |
+| O Reflexo | `assets/creatures/reflexo.glb`, 2,3 m sem os chifres (viseira no osso `visor`) | 8.679 | 10: parado, anda, corte, desce, estocada, tonto, dano, entra, visor, morre | `tools/arte/mundo3.py` |
 
-**Situação:** os capítulos 19 a 22 estão abertos para quem joga. O 23 está inteiro e escondido (`"rascunho": true`). O 24 também está inteiro; os capítulos 25 a 27 ainda não começaram. O Escultor espera a aprovação do desenho.
+**Situação:** os capítulos 19 a 24 estão abertos para quem joga. O 26 está inteiro e escondido (`"rascunho": true`); o 25 (`docs/capitulos/25_o_castelo_de_espelhos.md`) e o 27 (`docs/capitulos/27_degelo.md`) também. O mundo 3 está inteiro. O modelo do Escultor já está no jogo.
+
+## Ideia do autor: a Freya de tinta, super especial
+
+O autor sugeriu: a Freya em forma de tinta é um **super especial** que o Sakray ganha. Ainda não feito.
+
+Proposta, ainda não aprovada pelo autor:
+- **Quando ganha:** no 27, na missão "A volta inteira", quando ela termina a dança que tinha parado. É o presente dela, e ela continua andando com o grupo.
+- **Como nasce:** o jogador risca uma volta inteira com o pincel, e a Freya se forma da tinta: azul-noite com bordas azul-elétrico, as nove caudas abertas. Nada aparece pronto.
+- **O que faz:** gira uma volta, e as nove caudas batem uma por uma em quem estiver em volta. No fim, a geada prende os inimigos por um instante.
+- **Uso:** mais raro que o especial comum, com a barra cheia duas vezes. Contra chefe, tira bastante vida, mas não o prende.
+- **Peso:** usa o mesmo modelo dela com a tinta por cima, sem textura nova grande.
+
+**Ela anda com o Sakray como raposa (ideia do autor).** Depois do 22, a Freya acompanha o grupo em forma de raposa branca e vira gente para conversar e nas cenas. No super especial, a raposa salta, se desfaz em tinta e vira a Freya de nove caudas. A raposa do livro (página "raposa", do 22) continua sendo um desenho, de tinta escura: as duas não podem se confundir.
 
 ## Para o autor rever
 Escolhas feitas para não parar. Todas são fáceis de trocar: nomes em `data/elenco.json`, falas no gerador do capítulo, desenhos guardados.
@@ -102,7 +136,9 @@ Escolhas feitas para não parar. Todas são fáceis de trocar: nomes em `data/el
 | Sincelo, desenho | guerreiro de chapéu largo (opção 1), com capa de palha no modelo 3D em vez da armadura do desenho | duende de pingentes, menor e mais engraçado |
 | Bjorn | opção 1: cabelo comprido preso e barba curta, com o colar de contas e as manoplas por cima | monge careca com o colar de contas; rapaz magro de camisa branca |
 | Monge de Gelo, desenho | capuz sem rosto, robe claro, punhos e ombros de gelo | barba de gelo; armadura cinza |
-| O Escultor | falta escolher; recomendado o homem de prata, calmo e triste | metade gelo, de preto |
+| O Escultor, rosto | o **retrato das falas** (`escultor.webp`) foi **aprovado pelo autor** ("está ótimo"); a cabeça 3D foi refeita a partir dele e espera o olhar do autor | nenhuma: o retrato não muda |
+| O Escultor, corpo | homem de prata, calmo e triste (opção 1), escolhido pela coordenação; o autor ainda não comentou o corpo | metade gelo, de preto |
+| A despedida (26) | um quadro de tela cheia, ele com pó no nariz e ela rindo, atrás das falas (`assets/environments/gelo/quadro_po.webp`) | sem o arquivo, a cena volta sozinha para a câmera de perto |
 | Fim do 20 | ela devolve o livro e deixa meia página, que Sakray termina | ela só devolve o livro, e a página vem do rosto, no 22 |
 | Nome da Freya no 20 | continua "???" até o rosto voltar, no 22 | ela diz o nome na toca |
 | Fundo do 19 | montanhas, sol baixo e castelo longe | mais frio e sem sol; montanha refletida |
@@ -129,3 +165,23 @@ Escolhas feitas para não parar. Todas são fáceis de trocar: nomes em `data/el
 | O círculo na casa azul (24) | é o dedo do jogador que marca, na lembrança do Leif | a cena só é vista |
 | O fio roxo (24) | amarra o recibo, foge contra o vento e reaparece no portão, sem explicação | não aparece antes do mundo 5 |
 | O livro escreve sozinho (24) | "Viu? Sozinho, o seu traço fica mais firme." assinado | a letra só volta no 25 |
+| Por que ela ria (26) | havia pó de gelo no nariz dele, e ele lavou o rosto | uma piada que só os dois conheciam |
+| O motivo do riso (26) | ele entregou o motivo ao Apagador em troca do martelo que para o tempo | o martelo sempre foi dele |
+| O fim da esposa (26) | {signe} pede a janela aberta, vê a neve e vira neve encostada nele | ela acorda e fica, doente |
+| O nome do Escultor (26) | {edvin}, dito uma vez só, por ela | ninguém diz o nome dele |
+| O globo de neve (26) | ele oferece os pais de Sakray num instante parado, e Sakray recusa porque ele não sabe do que eles riem | nenhum pedido, a luta começa direto |
+| O fio roxo (26) | escorrega do pulso dele e vai embora; ele nunca o tinha visto | Sakray guarda o fio |
+| O Escultor depois da luta (26) | fica e segura a escada enquanto o gelo derrete | desce com o grupo para a praça |
+| O bigode do {dylan} (26) | fica até o fim da escada | some assim que o tempo volta |
+| Onde estava o Vermelho Primeiro (27) | no fundo da xícara do neto, que a {avo} continuou servindo | guardado no castelo |
+| O nome do neto (27) | {neto}, dito pela primeira vez na casa de chá | ela nunca diz o nome |
+| O neto (27) | é de gelo mesmo, e vira neve quando ela abre os braços | ele era de verdade e acorda |
+| O botão da despedida (27) | um só, "Ficar junto"; quem solta é ela | o jogador solta |
+| A dança da {freya} (27) | o Escultor bate a quarta batida, no tempo, e ajuda a terminar | ninguém interrompe |
+| {mapeiro} (27) | Sakray continua bravo e anda do lado dele mesmo assim | o perdão vem inteiro, no porto |
+| As vinte moedas (27) | compram lenha para um fogo só | ele as joga no mar |
+| Quem cai na tinta (27) | só Sakray, que solta a mão de {mapeiro} e pede que ele desenhe o caminho | os dois caem juntos |
+| Quem vai com ele no 25 | sozinho na primeira missão; os outros seguiram de longe | o grupo inteiro já entra junto |
+| A primeira palavra do Bjorn (25) | "Cheguei.", baixinho | o próprio nome, ou um grito que não derruba nada |
+| O recado no espelho (25) | "Cinco. Que sala cheia. Uma hora alguém sai." | só as três batidas, sem letra |
+| A altura da dificuldade do Reflexo (25) | perto de 1 minuto e 15 de luta, com duas ou três puxadas | mais curto, sem a fase das três imagens |
