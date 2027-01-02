@@ -117,7 +117,7 @@ func _marca_fotos(chave: String) -> void:
 func _foto(nome: String, seg: float) -> void:
 	await get_tree().create_timer(maxf(seg - 0.12, 0.01), true, false, true).timeout; RenderingServer.render_loop_enabled = true
 	await get_tree().create_timer(0.12, true, false, true).timeout; await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [_pasta, nome, roundi(seg * 100)]); RenderingServer.render_loop_enabled = false; _faltam -= 1
+	get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png" % [_pasta, nome, roundi(seg * 100)]); print("    peso %s: %d mil triângulos, %d chamadas" % [nome, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]); RenderingServer.render_loop_enabled = false; _faltam -= 1
 	if _faltam <= 0: await get_tree().process_frame; _fecha(0)
 
 ## Abre cada tela pedida assim que o jogador tem o comando e fotografa.
@@ -579,6 +579,7 @@ func _luta_(dt: float) -> void:
 		return
 	if j.brilho >= 100.0 and l < 9.0 and j.is_on_floor(): if not _toque.has("especial") and float(_pausa.get("especial", 0.0)) <= 0.0: _especiais += 1; _aperta("especial")
 	if _toque.has("especial"): return
+	if e.get("leve") == true and float(e.get("agua")) <= 0.0 and Game.molhado <= 0.0: _segura("defender", false); if not _toque.has("tinteiro") and float(_pausa.get("tinteiro", 0.0)) <= 0.0: _aperta("tinteiro", 4); _pausa["tinteiro"] = 1.0
 	var qual := -1; var nota := -9
 	for i in 4:                                                                          # entre as páginas prontas, a que o monstro mais teme
 		var pg := Game.invocacoes.atalho(i); if pg == "" or Game.invocacoes.impede(pg) != "" or _t_passo <= 1.5: continue
