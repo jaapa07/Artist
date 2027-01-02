@@ -7,7 +7,7 @@ signal aviso(texto: String)
 
 const NOVO := {
 	"parte": 1, "missao": 0, "passo": 0, "vida_max": 100.0, "tinta_max": 100.0,
-	"paginas": [], "imagens": {}, "artefatos": [], "rostos": {}, "vestigios": [], "memorias": [], "feitas": [], "arma": "", "atalhos": [], "especial": false, "ensinos": [],
+	"paginas": [], "imagens": {}, "artefatos": [], "rostos": {}, "vestigios": [], "memorias": [], "feitas": [], "arma": "", "atalhos": [], "especial": false, "ensinos": [], "limpas": [],
 	"tracos": [], "sorte": 0,                                                                 # os traços guardados e a semente das ofertas
 	"gotas": [], "quebrados": [], "quebras": 0, "douradas": 0, "lacunas": [],                # o que já apanhou, quebrou e pintou pelo caminho
 	"fechaduras": [], "vistas": [], "niveis": {}, "reforcos": {}, "penas": 0, "encontros": [],                # o que abriu, o que viu fechado, o nível de cada página, penas guardadas e os monstros que já encontrou
@@ -19,6 +19,7 @@ const NOVO := {
 	"entregue": "",                                                                           # a lembrança que ele deu no capítulo 29 (scripts/book/keepsakes.gd): "onca", "capa" ou "meninos"
 	"matilha": false,                                                                         # o Lobo vem com mais dois (capítulo 28)
 	"acordados": [],                                                                          # as cenas paradas que ele pôs para andar (capítulo 23), na ordem
+	"pedidos": [],                                                                            # os pedidos atendidos (campo "pedidos" dos capítulos, scripts/progression/requests.gd)
 	"tempo": 0.0, "quedas": 0, "marcas": {},                                                  # o quanto de cada luta ele já venceu antes de cair
 }
 const OPCOES := "user://opcoes.json"

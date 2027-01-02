@@ -83,7 +83,7 @@ func _abriu(id: String, p: String) -> void: _t_passo = 0.0; _abertas.append("%s:
 
 func _fim_da_parte() -> void:
 	_acabou = true; diz("FIM DA PARTE 1" if Game.missoes.capitulo == 1 else "FIM DO CAPÍTULO %d" % Game.missoes.capitulo); print("noite: %d lanternas pintadas, %d golpes no vazio, %d recomeços sem luz" % [_acendeu, _no_vazio, Game.missoes.noite.sem_luz]); if Game.pedido("segue") and Chapters.existe(Game.missoes.capitulo + 1): _segue_viagem(); return
-	if Game.pedido("baus") and not Game.missoes.para_abrir().is_empty(): _volta_aos_baus(); return
+	if Game.pedido("baus") and (not Game.missoes.para_abrir().is_empty() or Game.missoes.pedidos.faltam() > 0): _volta_aos_baus(); return
 	await get_tree().create_timer(30.0 if "fim@" in Game.valor("passos") else 2.0, true, false, true).timeout; _fecha(0)
 
 ## "Continuar" na tela de fim: o próximo capítulo é montado e outro robô assume.
@@ -388,7 +388,7 @@ func _le_historia(dt: float) -> void:
 func _convite() -> bool:
 	if _pula and Game.missoes.pegadas._opcoes.is_empty() and Game.missoes.convite_extra == "" and Game.hud.oferta != "Mergulhar" and not (Game.missoes.alvo_x != INF and Game.missoes.noite.ao_alcance(Game.jogador.global_position) != null) or Game.hud.oferta == "" or Game.pedido("telas") or Game.missoes.explorando and Game.hud.oferta == Game.missoes.roteiro.depois.sair and not Game.missoes.para_abrir().is_empty(): return false
 	var k := roundi(Game.jogador.global_position.x / 4.0); if int(_teima.get(k, 0)) > 3: return false
-	_anda(0); _segura("defender", false); if not _toque.has("usar") and float(_pausa.get("usar", 0.0)) <= 0.0: _aperta("usar", 4); _pausa["usar"] = 0.8; _teima[k] = int(_teima.get(k, 0)) + int(Game.missoes.noite.ao_alcance(Game.jogador.global_position) == null and Game.missoes.convite_extra == "" and Game.missoes.portas == null); if _teima[k] == 4: diz("DEFEITO: apertou %s e nada aconteceu" % Game.hud.oferta)
+	_anda(0); _segura("defender", false); if not _toque.has("usar") and float(_pausa.get("usar", 0.0)) <= 0.0: _aperta("usar", 4); _pausa["usar"] = 0.8; _teima[k] = int(_teima.get(k, 0)) + int(Game.jogador.livre() and Game.missoes.noite.ao_alcance(Game.jogador.global_position) == null and Game.missoes.convite_extra == "" and Game.missoes.portas == null); if _teima[k] == 4: diz("DEFEITO: apertou %s e nada aconteceu" % Game.hud.oferta)
 	return true
 
 ## Ferido e com o monstro longe: segura o livro até ficar inteiro.
@@ -454,7 +454,7 @@ func _segue(dt: float) -> void:
 	if Game.missoes.pede != "" and Game.combate.vivos() == 0: _aperta(Game.missoes.pede, 4)
 	if Game.missoes.fareja and Game.invocacoes.impede("lobo") == "" and Game.invocacoes.ativa("lobo") == null and "lobo" in Game.dados.atalhos: _aperta("pagina_%d" % (Game.dados.atalhos.find("lobo") + 1)); return
 	if _de_noite(Game.jogador.global_position, false): return
-	if (not Game.pedido("desvia") or Game.missoes.convite_extra != "" or Game.hud.oferta == "Mergulhar" or Game.missoes.noite.procurando or not Game.missoes.pegadas._opcoes.is_empty()) and _convite(): return
+	if (not Game.pedido("desvia") or Game.missoes.alvo_x != INF and Game.missoes.noite.ao_alcance(Game.jogador.global_position) != null or Game.missoes.convite_extra != "" or Game.hud.oferta == "Mergulhar" or Game.missoes.noite.procurando or not Game.missoes.pegadas._opcoes.is_empty()) and _convite(): return
 	if _pesa(): return
 	_segura("defender", false); var j := Game.jogador; if _retoca(j, true): return
 	if Game.missoes.pede_salto and j.is_on_floor(): _anda(0); _aperta("pular", 4); return
@@ -556,6 +556,9 @@ func _luta_(dt: float) -> void:
 	if e == null and Game.missoes.guia != Vector3.INF and Game.missoes.pede_golpe:           # o chefe está onde a arma não chega: vai fazer o que o traz para baixo
 		var g := Game.missoes.guia - p; _segura("defender", false); _anda(signf(g.x) if absf(g.x) > 1.2 else 0.0, 0.0); if absf(g.x) < 1.6 and not _toque.has("atacar") and float(_pausa.get("atacar", 0.0)) <= 0.0: _aperta("atacar", 3); _pausa["atacar"] = 0.24
 		return
+	if e == null and Game.missoes.guia != Vector3.INF:                                         # só sobrou quem espera o traço dele (os desenhos do capítulo 16)
+		if _convite(): return
+		var g0 := Game.missoes.guia - p; _segura("defender", false); _anda(signf(g0.x) if absf(g0.x) > 0.9 else 0.0, signf(g0.z) if absf(g0.z) > 0.5 else 0.0); return
 	if e == null: _anda(0); return
 	var claro := e.clara > 0.5 or not Game.missoes.noite.ativa
 	for q: InkEnemy in c.inimigos: if q.vivo() and q.estado == "sopra": e = q; claro = true
